@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khmer AI Video</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;padding:20px;
+background:#101426;color:white;
+font-family:Arial,sans-serif;
+}
+header{text-align:center;padding:20px}
+h1{color:#8296ff}
+.card{
+background:#202b48;
+padding:20px;
+border-radius:15px;
+margin:18px 0;
+}
+.upload{
+border:2px dashed #8296ff;
+padding:25px;
+border-radius:12px;
+text-align:center;
+}
+input{width:100%;margin-top:15px}
+button{
+width:100%;padding:14px;
+border:0;border-radius:10px;
+background:#667cff;color:white;
+font-size:16px;margin-top:15px;
+}
+video{width:100%;margin-top:15px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎬 Khmer AI Video</h1>
+<p>AI Video Translator & Summarizer</p>
+<p>បកប្រែ និងសម្រាយវីដេអូជាភាសាខ្មែរ</p>
+</header>
+
+<div class="card">
+<h3>📤 Upload Video</h3>
+<div class="upload">
+<p>ជ្រើសរើសវីដេអូពីទូរស័ព្ទ</p>
+<input type="file" id="video" accept="video/*">
+</div>
+<video id="player" controls hidden></video>
+<button onclick="preview()">Preview Video</button>
+</div>
+
+<div class="card">
+<h3>🌐 Translate to Khmer</h3>
+<p>បកប្រែវីដេអូទៅជាភាសាខ្មែរ</p>
+<button onclick="alert('AI Translation មិនទាន់ភ្ជាប់ទេ')">
+Translate Video
+</button>
+</div>
+
+<div class="card">
+<h3>📝 Video Summary</h3>
+<p>សម្រាយខ្លឹមសារវីដេអូជាភាសាខ្មែរ</p>
+<button onclick="alert('AI Summary មិនទាន់ភ្ជាប់ទេ')">
+Summarize Video
+</button>
+</div>
+
+<script>
+function preview(){
+const file=document.getElementById('video').files[0];
+if(!file){
+alert('សូមជ្រើសរើសវីដេអូជាមុន');
+return;
+}
+const player=document.getElementById('player');
+player.src=URL.createObjectURL(file);
+player.hidden=false;
+}
+</script>
+
+</body>
+  </html>
+  
