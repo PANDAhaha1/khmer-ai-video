@@ -204,20 +204,23 @@ function wav(b64){
   const u=new Uint8Array(buf,44);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);
   return new Blob([buf],{type:'audio/wav'});
 }
-async function tstart(useGem){
+function hasKm(){try{return 'speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>v.lang.toLowerCase().replace('_','-').startsWith('km'))}catch(e){return false}}
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
+async function tstart(g){
+  let useGem=g||!hasKm();
   const t=$('ttxt').value.trim();
   if(!t)return msg('សូមវាយអក្សរជាមុន');
   msg('កំពុងបកប្រែ…');$('tspeak').disabled=$('tgem').disabled=true;
   try{
-    const km=await toKhmer(t);$('tout').textContent=km;
+    const km=await toKhmer(t);$('ttxt').value=km;$('tout').textContent='';
     if(useGem){
       msg('កំពុងបង្កើតសំឡេង…');
       const p=await gem('gemini-3.1-flash-tts-preview',{contents:[{parts:[{text:km}]}],
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voice==='m'?'Puck':'Kore'}}}}});
       const d=(p.inlineData||p.inline_data).data;
-      const a=$('taud');a.src=URL.createObjectURL(wav(d));a.classList.remove('hide');a.play();
+      const a=$('taud');a.src=URL.createObjectURL(wav(d));a.classList.remove('hide');try{await a.play()}catch(e){msg('ចុចប៊ូតុងចាក់ ដើម្បីស្តាប់');return}
     }else{say(km)}
-    msg('រួចរាល់');
+    msg(g||useGem===g?'រួចរាល់':'រួចរាល់ (ប្រើសំឡេង Gemini ព្រោះទូរស័ព្ទគ្មានសំឡេង Khmer)');
   }catch(e){msg('បរាជ័យ៖ '+e.message)}
   $('tspeak').disabled=$('tgem').disabled=false;
 }
