@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="km"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MT Dubber</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#26304f;--tx:#e8ecf8;--mu:#8b95b8;--bl:#3b82f6;--bl2:#7aa7ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+h1{font-size:18px;margin:0}.sub{font-size:12px;color:var(--mu);margin:0}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--bl);display:flex;align-items:center;justify-content:center;font-weight:700}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px}
+.lbl{font-size:12px;color:var(--mu);margin:0 0 6px}
+button{font:inherit;color:var(--tx);border:0;border-radius:10px;background:var(--card);padding:10px;cursor:pointer}
+.main{width:100%;height:46px;background:var(--bl);color:#fff;font-weight:600;font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.voice{border:1px solid var(--line);text-align:center}
+.voice.on{border:2px solid var(--bl)}
+.pick{display:flex;gap:10px;align-items:center}
+.th{width:96px;height:64px;border-radius:8px;background:#1f2a50;object-fit:cover;flex-shrink:0}
+video{width:100%;border-radius:10px;background:#000;max-height:260px}
+.cap{min-height:44px;text-align:center;font-size:15px;padding:8px 4px;color:var(--bl2)}
+input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit}
+.hi{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.hi:first-of-type{border-top:0}
+.hi .t{flex:1;min-width:0}.hi .t b{display:block;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hi .t span{font-size:11px;color:var(--mu)}
+.hi img{width:44px;height:32px;border-radius:6px;object-fit:cover;background:#1f2a50}
+.sm{padding:6px 10px;font-size:12px;background:var(--bg);color:var(--bl2)}
+#msg{font-size:13px;color:var(--bl2);text-align:center;min-height:18px;margin:8px 0}
+.hide{display:none}
+</style></head><body>
+<div class="head"><div class="logo">MT</div><div><h1>MT Dubber</h1><p class="sub">បកប្រែវីដេអូជាភាសាខ្មែរ</p></div>
+<button id="gear" style="margin-left:auto;flex:0 0 auto" aria-label="ការកំណត់">API</button></div>
+
+<div class="card hide" id="keybox">
+<p class="lbl">Gemini API key (ទទួលបានឥតគិតថ្លៃពី aistudio.google.com)</p>
+<input type="password" id="key" placeholder="AIza...">
+<button class="sm" id="savekey" style="margin-top:8px">រក្សាទុក</button></div>
+
+<div class="card pick">
+<img class="th" id="thumb" alt="">
+<div style="min-width:0"><p id="fname" style="margin:0;font-size:13px">មិនទាន់ជ្រើសវីដេអូ</p>
+<p class="sub" id="fdur"></p>
+<button class="sm" id="choose" style="margin-top:6px">ជ្រើសវីដេអូ</button></div>
+<input type="file" id="file" accept="video/*" class="hide"></div>
+
+<p class="lbl">សំឡេង</p>
+<div class="row" style="margin-bottom:12px">
+<button class="voice on" id="vm">Piseth<br><small style="color:var(--mu)">ប្រុស</small></button>
+<button class="voice" id="vf">Sreymom<br><small style="color:var(--mu)">ស្រី</small></button></div>
+
+<button class="main" id="dub">ចាប់ផ្តើមបញ្ចូលសំឡេង</button>
+<div id="msg"></div>
+
+<div class="card hide" id="player">
+<video id="vid" controls playsinline></video>
+<div class="cap" id="cap"></div>
+<button class="sm" id="srt" style="width:100%">ទាញយក / ចែករំលែកអក្សររត់ (SRT)</button></div>
+
+<p class="lbl">ប្រវត្តិ</p>
+<div class="card" id="hist"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={file:null,thumb:'',voice:'m',segs:[],last:-1,name:''};
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let hist=LS('hist')||[];
+if(!LS('key'))$('keybox').classList.remove('hide');
+$('gear').onclick=()=>{$('keybox').classList.toggle('hide');$('key').value=LS('key')||''};
+$('savekey').onclick=()=>{LS('key',$('key').value.trim());$('keybox').classList.add('hide');msg('បានរក្សាទុក')};
+function msg(t){$('msg').textContent=t}
+$('vm').onclick=()=>{S.voice='m';$('vm').classList.add('on');$('vf').classList.remove('on')};
+$('vf').onclick=()=>{S.voice='f';$('vf').classList.add('on');$('vm').classList.remove('on')};
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  S.file=f;S.name=f.name;$('fname').textContent=f.name;
+  const v=$('vid');v.src=URL.createObjectURL(f);v.muted=true;
+  v.onloadeddata=()=>{
+    $('fdur').textContent=Math.round(v.duration)+' វិនាទី';
+    v.currentTime=Math.min(1,v.duration/2);
+    v.onseeked=()=>{
+      const c=document.createElement('canvas');c.width=160;c.height=106;
+      c.getContext('2d').drawImage(v,0,0,160,106);
+      S.thumb=c.toDataURL('image/jpeg',.6);$('thumb').src=S.thumb;
+      v.onseeked=null;v.currentTime=0;
+    };
+  };
+};
+function b64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)})}
+$('dub').onclick=async()=>{
+  const key=LS('key');
+  if(!key){$('keybox').classList.remove('hide');return msg('សូមបញ្ចូល Gemini API key ជាមុន')}
+  if(!S.file)return msg('សូមជ្រើសវីដេអូជាមុន');
+  if(S.file.size>18*1024*1024)return msg('វីដេអូធំពេក (អតិបរមា 18MB)');
+  msg('កំពុងបកប្រែ… សូមរង់ចាំ');$('dub').disabled=true;
+  try{
+    const data=await b64(S.file);
+    const body={contents:[{parts:[
+      {inline_data:{mime_type:S.file.type||'video/mp4',data}},
+      {text:'Transcribe the speech in this video and translate it into natural Khmer. Return ONLY a JSON array of objects {"start":seconds,"end":seconds,"text":"Khmer text"} in time order.'}
+    ]}],generationConfig:{responseMimeType:'application/json'}};
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error&&j.error.message||'API error');
+    const segs=JSON.parse(j.candidates[0].content.parts[0].text);
+    if(!Array.isArray(segs)||!segs.length)throw new Error('គ្មានលទ្ធផល');
+    S.segs=segs;
+    hist.unshift({id:Date.now(),name:S.name,voice:S.voice,thumb:S.thumb,date:new Date().toLocaleDateString(),segs});
+    hist=hist.slice(0,30);LS('hist',hist);renderHist();
+    $('player').classList.remove('hide');msg('រួចរាល់ ចុចចាក់វីដេអូដើម្បីស្តាប់សំឡេងខ្មែរ');
+  }catch(e){msg('បរាជ័យ៖ '+e.message)}
+  $('dub').disabled=false;
+};
+function pickVoice(){
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('km'));
+  if(!vs.length)return null;
+  const m=vs.find(v=>/male|ប្រុស/i.test(v.name)&&!/female/i.test(v.name)),f=vs.find(v=>/female|ស្រី/i.test(v.name));
+  return S.voice==='m'?(m||vs[0]):(f||vs[0]);
+}
+function say(t){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='km-KH';
+  const v=pickVoice();if(v)u.voice=v;
+  u.pitch=S.voice==='m'?.8:1.2;u.rate=1.05;speechSynthesis.speak(u);
+}
+const vid=$('vid');
+vid.addEventListener('timeupdate',()=>{
+  const t=vid.currentTime;
+  const i=S.segs.findIndex(s=>t>=s.start&&t<s.end);
+  if(i!==S.last){S.last=i;$('cap').textContent=i>=0?S.segs[i].text:'';if(i>=0)say(S.segs[i].text)}
+});
+vid.addEventListener('pause',()=>speechSynthesis.cancel());
+vid.addEventListener('seeking',()=>{S.last=-1});
+function ts(s){s=Math.max(0,+s||0);const p=(n,l=2)=>String(n).padStart(l,'0');
+  return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(Math.floor(s%60))+','+p(Math.round(s%1*1000),3)}
+function srt(segs){return segs.map((s,i)=>(i+1)+'\n'+ts(s.start)+' --> '+ts(s.end)+'\n'+s.text+'\n').join('\n')}
+async function out(segs,name){
+  const text=srt(segs);
+  const sh=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Share;
+  try{
+    if(sh){await sh.share({title:name+'.srt',text});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+    a.download=name+'.srt';a.click();
+  }catch(e){try{await navigator.clipboard.writeText(text);msg('បាន copy អក្សររត់')}catch(_){msg('មិនអាចចែករំលែកបាន')}}
+}
+$('srt').onclick=()=>out(S.segs,S.name||'dub');
+function renderHist(){
+  const h=$('hist');h.textContent='';
+  if(!hist.length){h.innerHTML='<p class="sub">មិនទាន់មានប្រវត្តិ</p>';return}
+  hist.forEach(it=>{
+    const d=document.createElement('div');d.className='hi';
+    const im=document.createElement('img');im.src=it.thumb||'';
+    const t=document.createElement('div');t.className='t';
+    const b=document.createElement('b');b.textContent=it.name;
+    const sp=document.createElement('span');sp.textContent=(it.voice==='m'?'Piseth':'Sreymom')+' · '+it.date;
+    t.append(b,sp);
+    const dl=document.createElement('button');dl.className='sm';dl.textContent='ទាញយក';dl.onclick=()=>out(it.segs,it.name);
+    const rm=document.createElement('button');rm.className='sm';rm.textContent='លុប';
+    rm.onclick=()=>{hist=hist.filter(x=>x.id!==it.id);LS('hist',hist);renderHist()};
+    d.append(im,t,dl,rm);h.append(d);
+  });
+}
+renderHist();
+</script></body></html>
