@@ -20,6 +20,7 @@ button{font:inherit;color:var(--tx);border:0;border-radius:10px;background:var(-
 .th{width:96px;height:64px;border-radius:8px;background:#1f2a50;object-fit:cover;flex-shrink:0}
 video{width:100%;border-radius:10px;background:#000;max-height:260px}
 .cap{min-height:44px;text-align:center;font-size:15px;padding:8px 4px;color:var(--bl2)}
+select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit}
 input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit}
 .hi{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .hi:first-of-type{border-top:0}
@@ -45,6 +46,13 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <button class="sm" id="choose" style="margin-top:6px">ជ្រើសវីដេអូ</button></div>
 <input type="file" id="file" accept="video/*" class="hide"></div>
 
+<p class="lbl">ម៉ូដែល AI</p>
+<select id="model" style="margin-bottom:12px">
+<option value="gemini-3.8-flash">Gemini 3.8 Flash (ឆ្លាតបំផុត)</option>
+<option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+<option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (លឿន)</option>
+<option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
+</select>
 <p class="lbl">សំឡេង</p>
 <div class="row" style="margin-bottom:12px">
 <button class="voice on" id="vm">Piseth<br><small style="color:var(--mu)">ប្រុស</small></button>
@@ -66,6 +74,8 @@ const $=id=>document.getElementById(id);
 const S={file:null,thumb:'',voice:'m',segs:[],last:-1,name:''};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 let hist=LS('hist')||[];
+$('model').value=LS('model')||'gemini-3.5-flash-lite';
+$('model').onchange=()=>LS('model',$('model').value);
 if(!LS('key'))$('keybox').classList.remove('hide');
 $('gear').onclick=()=>{$('keybox').classList.toggle('hide');$('key').value=LS('key')||''};
 $('savekey').onclick=()=>{LS('key',$('key').value.trim());$('keybox').classList.add('hide');msg('បានរក្សាទុក')};
@@ -101,7 +111,7 @@ $('dub').onclick=async()=>{
       {inline_data:{mime_type:S.file.type||'video/mp4',data}},
       {text:'Transcribe the speech in this video and translate it into natural Khmer. Return ONLY a JSON array of objects {"start":seconds,"end":seconds,"text":"Khmer text"} in time order.'}
     ]}],generationConfig:{responseMimeType:'application/json'}};
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('model').value)+':generateContent?key='+encodeURIComponent(key),
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error&&j.error.message||'API error');
@@ -165,3 +175,4 @@ function renderHist(){
 }
 renderHist();
 </script></body></html>
+
