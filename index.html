@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khmer AI Video</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:#fff;
+ font-family:Arial,sans-serif;padding:16px;
+}
+header{text-align:center;padding:15px}
+h1{color:#9aabff;margin-bottom:5px}
+.sub{color:#9ca9c8;font-size:13px}
+.card{
+ background:#171f38;border:1px solid #2b385d;
+ border-radius:15px;padding:17px;margin:15px 0;
+}
+h3{color:#aebcff;margin-top:0}
+input,select,textarea{
+ width:100%;padding:13px;margin-top:10px;
+ background:#0e162c;color:white;
+ border:1px solid #354467;border-radius:9px;
+}
+textarea{min-height:100px;resize:vertical}
+button{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:10px;
+ background:#647cff;color:white;
+ font-size:15px;font-weight:bold;
+}
+button:disabled{opacity:.5}
+video{width:100%;margin-top:15px;border-radius:10px}
+.voice{
+ display:flex;align-items:center;gap:10px;
+ padding:12px;background:#0e162c;
+ border-radius:10px;margin-top:9px;
+}
+.voice input{width:auto;margin:0}
+.muted{color:#a5b1ca;font-size:13px;line-height:1.7}
+.status{
+ padding:12px;background:#0e162c;
+ border-radius:9px;margin-top:12px;
+ color:#aebcff;white-space:pre-wrap;
+}
+footer{text-align:center;color:#7583a6;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🎬 Khmer AI Video</h1>
+<p class="sub">AI Video Translator & Dubbing Studio</p>
+<p>បកប្រែ និងបញ្ចូលសំឡេងខ្មែរ</p>
+</header>
+
+<div class="card">
+<h3>📤 1. Upload Video</h3>
+<input type="file" id="videoFile" accept="video/*">
+<p id="fileInfo" class="muted">ជ្រើសរើសវីដេអូពីទូរស័ព្ទ</p>
+<video id="player" controls hidden></video>
+<button onclick="previewVideo()">▶ Preview Video</button>
+</div>
+
+<div class="card">
+<h3>🌐 2. AI Translation</h3>
+<p class="muted">
+ភាសាដើមនឹងត្រូវបានស្គាល់ដោយ AI
+ហើយបកប្រែទៅជាភាសាខ្មែរ។
+</p>
+<label>ភាសាដើម</label>
+<select id="sourceLanguage">
+<option value="auto">Auto Detect</option>
+<option value="en">English</option>
+<option value="th">Thai</option>
+<option value="zh">Chinese</option>
+<option value="ko">Korean</option>
+<option value="ja">Japanese</option>
+</select>
+<label>ភាសាបកប្រែ</label>
+<select disabled>
+<option>Khmer (ភាសាខ្មែរ)</option>
+</select>
+<label>Translation Result</label>
+<textarea id="translation"
+placeholder="លទ្ធផលបកប្រែនឹងបង្ហាញនៅទីនេះ..."
+readonly></textarea>
+</div>
+
+<div class="card">
+<h3>🎙️ 3. Select AI Voice</h3>
+<p class="muted">ជ្រើសរើសសំឡេងសម្រាប់និយាយភាសាខ្មែរ</p>
+
+<label class="voice">
+<input type="radio" name="voice" value="male_soft" checked>
+<span>👨 Voice 1 - ប្រុស សំឡេងទន់</span>
+</label>
+
+<label class="voice">
+<input type="radio" name="voice" value="male_clear">
+<span>👨 Voice 2 - ប្រុស សំឡេងច្បាស់</span>
+</label>
+
+<label class="voice">
+<input type="radio" name="voice" value="female_soft">
+<span>👩 Voice 3 - ស្រី សំឡេងទន់</span>
+</label>
+
+<label class="voice">
+<input type="radio" name="voice" value="female_clear">
+<span>👩 Voice 4 - ស្រី សំឡេងច្បាស់</span>
+</label>
+
+<p class="muted">
+សំឡេងទាំង 4 នេះជាជម្រើសសម្រាប់ Backend AI Voice ដែលត្រូវភ្ជាប់នៅជំហានបន្ទាប់។
+</p>
+</div>
+
+<div class="card">
+<h3>🎧 4. Dubbing Mode</h3>
+
+<label class="voice">
+<input type="radio" name="mode" value="replace" checked>
+<span>
+<b>Mode A</b><br>
+<small>ជំនួសសំឡេងនិយាយដើមដោយសំឡេងខ្មែរ</small>
+</span>
+</label>
+
+<label class="voice">
+<input type="radio" name="mode" value="overlay">
+<span>
+<b>Mode B</b><br>
+<small>រក្សាសំឡេងដើម និងបន្ថែមសំឡេងខ្មែរ</small>
+</span>
+</label>
+
+<label class="voice">
+<input type="radio" name="mode" value="both">
+<span>
+<b>Mode C</b><br>
+<small>ជ្រើសរើស A ឬ B នៅពេលដំណើរការ</small>
+</span>
+</label>
+</div>
+
+<div class="card">
+<h3>🤖 5. Start AI Dubbing</h3>
+<p class="muted">
+ចុចប៊ូតុងដើម្បីផ្ញើវីដេអូទៅ AI Backend។
+មុខងារនេះត្រូវការភ្ជាប់ Backend មុន។
+</p>
+<button id="processBtn" onclick="startDubbing()">
+✨ Start AI Dubbing
+</button>
+<div class="status" id="status">
+Status: Waiting for video...
+</div>
+</div>
+
+<div class="card">
+<h3>⬇️ 6. Download Final Video</h3>
+<p class="muted">ទាញយកវីដេអូដែលបានបញ្ចូលសំឡេងខ្មែររួច។</p>
+<button id="downloadBtn" disabled onclick="downloadVideo()">
+Download Khmer Video
+</button>
+</div>
+
+<footer>
+Khmer AI Video © 2026
+</footer>
+
+<script>
+let videoURL=null;
+let finalVideoURL=null;
+
+const API_URL="";
+
+function previewVideo(){
+ const file=document.getElementById("videoFile").files[0];
+ if(!file){
+  alert("សូមជ្រើសរើសវីដេអូ!");
+  return;
+ }
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file);
+ const player=document.getElementById("player");
+ player.src=videoURL;
+ player.hidden=false;
+ document.getElementById("fileInfo").textContent=
+ file.name+" | "+(file.size/1024/1024).toFixed(2)+" MB";
+ document.getElementById("status").textContent=
+ "Status: Video ready.";
+}
+
+async function startDubbing(){
+ const file=document.getElementById("videoFile").files[0];
+ if(!file){
+  alert("សូម Upload Video ជាមុន!");
+  return;
+ }
+
+ if(!API_URL){
+  document.getElementById("status").textContent=
+  "Backend មិនទាន់ភ្ជាប់ទេ។ សូមរៀបចំ AI Backend មុនពេលដំណើរការ។";
+  return;
+ }
+
+ const voice=document.querySelector(
+ 'input[name="voice"]:checked').value;
+ const mode=document.querySelector(
+ 'input[name="mode"]:checked').value;
+
+ const form=new FormData();
+ form.append("video",file);
+ form.append("voice",voice);
+ form.append("mode",mode);
+ form.append("source_language",
+ document.getElementById("sourceLanguage").value);
+
+ const btn=document.getElementById("processBtn");
+ btn.disabled=true;
+ document.getElementById("status").textContent=
+ "AI is processing your video...";
+
+ try{
+  const response=await fetch(API_URL,{
+   method:"POST",body:form
+  });
+
+  if(!response.ok)throw new Error("Backend error");
+
+  const result=await response.json();
+
+  if(!result.video_url)throw new Error("No video result");
+
+  document.getElementById("translation").value=
+  result.translated_text||"";
+  finalVideoURL=result.video_url;
+
+  document.getElementById("downloadBtn").disabled=false;
+  document.getElementById("status").textContent=
+  "AI Dubbing completed successfully!";
+ }catch(error){
+  document.getElementById("status").textContent=
+  "Error: "+error.message;
+ }finally{
+  btn.disabled=false;
+ }
+}
+
+async function downloadVideo(){
+ if(!finalVideoURL)return;
+ try{
+  const response=await fetch(finalVideoURL);
+  if(!response.ok)throw new Error("Download failed");
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="khmer-ai-video.mp4";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }catch(error){
+  alert("មិនអាច Download បានទេ: "+error.message);
+ }
+}
+</script>
+
+</body>
+  </html>
+  
