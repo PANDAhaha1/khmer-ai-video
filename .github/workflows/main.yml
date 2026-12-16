@@ -48,4 +48,24 @@ jobs:
           <html lang="km"><head><meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1">
           <title>MT Dubber</title></head>
-          <body style="background:#06080f;color:#
+          <body style="background:#06080f;color:#fff;font-family:sans-serif;text-align:center;padding:40px">
+          <h2>MT Dubber</h2><p>សូមភ្ជាប់អ៊ីនធឺណិត</p></body></html>
+          EOF
+      - name: Add Android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MT-Dubber.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: MT Dubber (latest)
+          files: MT-Dubber.apk
