@@ -64,6 +64,9 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <div class="card hide" id="player">
 <video id="vid" controls playsinline></video>
 <div class="cap" id="cap"></div>
+<button class="main" id="exp" style="height:44px;font-size:14px;margin-bottom:8px">បង្កើតវីដេអូដែលមានសំឡេង និងអក្សរ</button>
+<video id="rv" controls playsinline class="hide" style="margin-bottom:8px"></video>
+<button class="main hide" id="sv" style="height:42px;font-size:14px;margin-bottom:8px;background:#1f2a50">រក្សាទុក / ចែករំលែកវីដេអូ</button>
 <button class="sm" id="srt" style="width:100%">ទាញយក / ចែករំលែកអក្សររត់ (SRT)</button></div>
 
 <div class="card">
@@ -95,7 +98,7 @@ $('vf').onclick=()=>{S.voice='f';$('vf').classList.add('on');$('vm').classList.r
 $('choose').onclick=()=>$('file').click();
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
-  S.file=f;S.name=f.name;$('fname').textContent=f.name;
+  S.file=f;S.name=f.name;S.url=URL.createObjectURL(f);$('fname').textContent=f.name;
   const v=$('vid');v.src=URL.createObjectURL(f);v.muted=true;
   v.onloadeddata=()=>{
     $('fdur').textContent=Math.round(v.duration)+' វិនាទី';
@@ -127,7 +130,8 @@ $('dub').onclick=async()=>{
     if(!r.ok)throw new Error(j.error&&j.error.message||'API error');
     const segs=JSON.parse(j.candidates[0].content.parts[0].text);
     if(!Array.isArray(segs)||!segs.length)throw new Error('គ្មានលទ្ធផល');
-    S.segs=segs;
+    S.segs=segs;S.audio=[];S.last=-1;
+    if(!hasKm()){await genAudio(segs);if(S.audio.some(a=>!a))msg('ខ្លះបរាជ័យក្នុងការបង្កើតសំឡេង (អាចជាកម្រិតប្រើប្រាស់)')}
     hist.unshift({id:Date.now(),name:S.name,voice:S.voice,thumb:S.thumb,date:new Date().toLocaleDateString(),segs});
     hist=hist.slice(0,30);LS('hist',hist);renderHist();
     $('player').classList.remove('hide');msg('រួចរាល់ ចុចចាក់វីដេអូដើម្បីស្តាប់សំឡេងខ្មែរ');
@@ -147,13 +151,28 @@ function say(t){
   u.pitch=S.voice==='m'?.8:1.2;u.rate=1.05;speechSynthesis.speak(u);
 }
 const vid=$('vid');
+const sa=new Audio();
+async function ttsBlob(text){
+  const p=await gem('gemini-3.1-flash-tts-preview',{contents:[{parts:[{text}]}],
+    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voice==='m'?'Puck':'Kore'}}}}});
+  return URL.createObjectURL(wav((p.inlineData||p.inline_data).data));
+}
+async function genAudio(segs){
+  let q=0,done=0;
+  async function w(){while(q<segs.length){const i=q++;if(S.audio[i])continue;try{S.audio[i]=await ttsBlob(segs[i].text)}catch(e){S.audio[i]=null}msg('កំពុងបង្កើតសំឡេង '+(++done)+'/'+segs.length)}}
+  await Promise.all([w(),w()]);
+}
+function speakSeg(i){
+  if(S.audio&&S.audio[i]){sa.src=S.audio[i];sa.play().catch(()=>{})}
+  else say(S.segs[i].text);
+}
 vid.addEventListener('timeupdate',()=>{
   const t=vid.currentTime;
   const i=S.segs.findIndex(s=>t>=s.start&&t<s.end);
-  if(i!==S.last){S.last=i;$('cap').textContent=i>=0?S.segs[i].text:'';if(i>=0)say(S.segs[i].text)}
+  if(i!==S.last){S.last=i;$('cap').textContent=i>=0?S.segs[i].text:'';if(i>=0)speakSeg(i)}
 });
-vid.addEventListener('pause',()=>speechSynthesis.cancel());
-vid.addEventListener('seeking',()=>{S.last=-1});
+vid.addEventListener('pause',()=>{try{speechSynthesis.cancel()}catch(e){}sa.pause()});
+vid.addEventListener('seeking',()=>{S.last=-1;sa.pause()});
 function ts(s){s=Math.max(0,+s||0);const p=(n,l=2)=>String(n).padStart(l,'0');
   return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(Math.floor(s%60))+','+p(Math.round(s%1*1000),3)}
 function srt(segs){return segs.map((s,i)=>(i+1)+'\n'+ts(s.start)+' --> '+ts(s.end)+'\n'+s.text+'\n').join('\n')}
@@ -226,5 +245,78 @@ async function tstart(g){
 }
 $('tspeak').onclick=()=>tstart(false);
 $('tgem').onclick=()=>tstart(true);
+function subs(c,text,W,H){
+  const fs=Math.round(W/22);c.font='600 '+fs+'px sans-serif';c.textAlign='center';c.textBaseline='bottom';
+  let ch;try{ch=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(x=>x.segment)}catch(e){ch=Array.from(text)}
+  const lines=[];let cur='';
+  for(const g of ch){if(c.measureText(cur+g).width>W*0.9){lines.push(cur);cur=g}else cur+=g}
+  if(cur)lines.push(cur);
+  let y=H-fs*0.6;
+  for(let i=lines.length-1;i>=0;i--){c.lineWidth=fs/5;c.strokeStyle='#000';c.strokeText(lines[i],W/2,y);c.fillStyle='#fff';c.fillText(lines[i],W/2,y);y-=fs*1.35}
+}
+async function saveOut(){
+  if(!S.out)return;
+  const P=window.Capacitor&&Capacitor.Plugins||{};
+  const name='aitver_'+Date.now()+'.'+S.out.ext;
+  try{
+    if(P.Filesystem&&P.Share){
+      const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(S.out.blob)});
+      const r=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+      await P.Share.share({title:'aitver',url:r.uri});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(S.out.blob);a.download=name;a.click();
+    }
+  }catch(e){msg('រក្សាទុកមិនបាន៖ '+e.message)}
+}
+$('sv').onclick=saveOut;
+async function exportVideo(){
+  if(!S.file||!S.url)return msg('សូមជ្រើសវីដេអូជាមុន');
+  if(!S.segs.length)return msg('សូមចុច "ចាប់ផ្តើមបញ្ចូលសំឡេង" ជាមុន');
+  if(!window.MediaRecorder)return msg('ទូរស័ព្ទនេះមិនគាំទ្រការថតវីដេអូ');
+  $('exp').disabled=true;
+  try{
+    S.audio=S.audio||[];
+    if(S.audio.length!==S.segs.length||S.audio.some(a=>!a)){await genAudio(S.segs)}
+    if(!S.audio.some(a=>a))throw new Error('មិនអាចបង្កើតសំឡេងបាន');
+    msg('កំពុងរៀបចំ…');
+    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+    const bufs=await Promise.all(S.audio.map(async u=>{if(!u)return null;try{return await ac.decodeAudioData(await (await fetch(u)).arrayBuffer())}catch(e){return null}}));
+    const ev=document.createElement('video');ev.src=S.url;ev.playsInline=true;
+    await new Promise((ok,no)=>{ev.onloadedmetadata=ok;ev.onerror=()=>no(new Error('បើកវីដេអូមិនបាន'))});
+    const k=Math.min(1,720/Math.max(ev.videoWidth,ev.videoHeight));
+    const cv=document.createElement('canvas');cv.width=Math.round(ev.videoWidth*k/2)*2;cv.height=Math.round(ev.videoHeight*k/2)*2;
+    const c=cv.getContext('2d');
+    const dest=ac.createMediaStreamDestination(),og=ac.createGain();og.gain.value=0.12;
+    ac.createMediaElementSource(ev).connect(og);og.connect(dest);
+    const stream=cv.captureStream(30);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+    const types=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+    const mt=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+    const rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});
+    const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    const fin=new Promise(ok=>{rec.onstop=ok});
+    let started=false,raf;
+    ev.onplaying=()=>{
+      if(started)return;started=true;
+      const t0=ac.currentTime-ev.currentTime;
+      S.segs.forEach((sg,i)=>{if(!bufs[i])return;const b=ac.createBufferSource();b.buffer=bufs[i];b.connect(dest);b.start(Math.max(ac.currentTime,t0+sg.start))});
+    };
+    function draw(){
+      c.drawImage(ev,0,0,cv.width,cv.height);
+      const t=ev.currentTime,sg=S.segs.find(x=>t>=x.start&&t<x.end);
+      if(sg)subs(c,sg.text,cv.width,cv.height);
+      msg('កំពុងថតវីដេអូ '+Math.round(t)+'/'+Math.round(ev.duration)+' វិនាទី (កុំបិទអេក្រង់)');
+      raf=requestAnimationFrame(draw);
+    }
+    ev.onended=()=>{cancelAnimationFrame(raf);rec.stop()};
+    await ac.resume();rec.start();draw();await ev.play();
+    await fin;
+    const type=mt||'video/webm';
+    S.out={blob:new Blob(chunks,{type}),ext:type.includes('mp4')?'mp4':'webm'};
+    const rv=$('rv');rv.src=URL.createObjectURL(S.out.blob);rv.classList.remove('hide');$('sv').classList.remove('hide');
+    msg('រួចរាល់ ចុច "រក្សាទុក / ចែករំលែកវីដេអូ"');
+  }catch(e){msg('បរាជ័យ៖ '+e.message)}
+  $('exp').disabled=false;
+}
+$('exp').onclick=exportVideo;
 renderHist();
 </script></body></html>
