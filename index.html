@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="km">
 <head>
@@ -8,32 +7,42 @@
 <style>
 *{box-sizing:border-box}
 body{
-margin:0;padding:20px;
-background:#101426;color:white;
-font-family:Arial,sans-serif;
+ margin:0;padding:18px;
+ background:#101426;color:white;
+ font-family:Arial,sans-serif;
 }
-header{text-align:center;padding:20px}
-h1{color:#8296ff}
+header{text-align:center;padding:15px}
+header h1{color:#8296ff}
 .card{
-background:#202b48;
-padding:20px;
-border-radius:15px;
-margin:18px 0;
+ background:#202b48;
+ padding:18px;border-radius:15px;
+ margin:16px 0;
 }
-.upload{
-border:2px dashed #8296ff;
-padding:25px;
-border-radius:12px;
-text-align:center;
+h3{color:#a9b8ff}
+input,textarea,select{
+ width:100%;padding:13px;
+ margin-top:10px;border-radius:9px;
+ border:1px solid #526184;
+ background:#111a30;color:white;
 }
-input{width:100%;margin-top:15px}
+textarea{min-height:110px;resize:vertical}
 button{
-width:100%;padding:14px;
-border:0;border-radius:10px;
-background:#667cff;color:white;
-font-size:16px;margin-top:15px;
+ width:100%;padding:14px;
+ margin-top:12px;border:0;
+ border-radius:10px;
+ background:#667cff;color:white;
+ font-size:16px;font-weight:bold;
 }
-video{width:100%;margin-top:15px}
+button:active{opacity:.7}
+video{width:100%;margin-top:15px;border-radius:10px}
+.output{
+ background:#111a30;padding:15px;
+ border-radius:10px;min-height:65px;
+ white-space:pre-wrap;
+ line-height:1.8;
+}
+.small{color:#aab3ca;font-size:13px}
+footer{text-align:center;color:#8995b3;padding:20px}
 </style>
 </head>
 <body>
@@ -41,48 +50,110 @@ video{width:100%;margin-top:15px}
 <header>
 <h1>🎬 Khmer AI Video</h1>
 <p>AI Video Translator & Summarizer</p>
-<p>បកប្រែ និងសម្រាយវីដេអូជាភាសាខ្មែរ</p>
+<p class="small">បកប្រែ និងសម្រាយវីដេអូជាភាសាខ្មែរ</p>
 </header>
 
 <div class="card">
-<h3>📤 Upload Video</h3>
-<div class="upload">
-<p>ជ្រើសរើសវីដេអូពីទូរស័ព្ទ</p>
-<input type="file" id="video" accept="video/*">
-</div>
+<h3>📤 1. Upload Video</h3>
+<input type="file" id="videoFile" accept="video/*">
 <video id="player" controls hidden></video>
-<button onclick="preview()">Preview Video</button>
+<p id="fileInfo" class="small"></p>
+<button onclick="previewVideo()">▶ Preview Video</button>
 </div>
 
 <div class="card">
-<h3>🌐 Translate to Khmer</h3>
-<p>បកប្រែវីដេអូទៅជាភាសាខ្មែរ</p>
-<button onclick="alert('AI Translation មិនទាន់ភ្ជាប់ទេ')">
-Translate Video
-</button>
+<h3>📝 2. Video Transcript</h3>
+<p class="small">បញ្ចូលអត្ថបទដែលអ្នកបានស្ដាប់ពីវីដេអូ</p>
+<textarea id="transcript"
+placeholder="Paste video transcript here..."></textarea>
 </div>
 
 <div class="card">
-<h3>📝 Video Summary</h3>
-<p>សម្រាយខ្លឹមសារវីដេអូជាភាសាខ្មែរ</p>
-<button onclick="alert('AI Summary មិនទាន់ភ្ជាប់ទេ')">
-Summarize Video
-</button>
+<h3>🌐 3. Khmer Translation</h3>
+<textarea id="translation"
+placeholder="លទ្ធផលបកប្រែជាភាសាខ្មែរ..."></textarea>
+<p class="small">ការបកប្រែ AI មិនទាន់ភ្ជាប់ទេ។</p>
 </div>
+
+<div class="card">
+<h3>📚 4. Video Summary</h3>
+<textarea id="summary"
+placeholder="លទ្ធផលសម្រាយវីដេអូ..."></textarea>
+<button onclick="makeSummary()">Create Basic Summary</button>
+<p class="small">បង្កើតសេចក្ដីសង្ខេបបឋមពីអត្ថបទដែលអ្នកបញ្ចូល។ មិនមែន AI Summary ទេ។</p>
+</div>
+
+<div class="card">
+<h3>💬 5. Khmer Subtitles</h3>
+<textarea id="subtitle"
+placeholder="បញ្ចូលអត្ថបទ Subtitle ជាភាសាខ្មែរ..."></textarea>
+<div class="output" id="subtitlePreview">
+Subtitle preview will appear here.
+</div>
+<button onclick="showSubtitle()">Preview Subtitle</button>
+</div>
+
+<div class="card">
+<h3>💾 Save Results</h3>
+<button onclick="downloadResults()">Download Text Results</button>
+</div>
+
+<footer>
+Khmer AI Video © 2026
+</footer>
 
 <script>
-function preview(){
-const file=document.getElementById('video').files[0];
-if(!file){
-alert('សូមជ្រើសរើសវីដេអូជាមុន');
-return;
+let videoURL=null;
+
+function previewVideo(){
+ const file=document.getElementById('videoFile').files[0];
+ if(!file){
+  alert('សូមជ្រើសរើសវីដេអូជាមុន!');
+  return;
+ }
+ if(videoURL) URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file);
+ const player=document.getElementById('player');
+ player.src=videoURL;
+ player.hidden=false;
+ document.getElementById('fileInfo').textContent=
+ 'Video: '+file.name+' | '+(file.size/1024/1024).toFixed(2)+' MB';
 }
-const player=document.getElementById('player');
-player.src=URL.createObjectURL(file);
-player.hidden=false;
+
+function makeSummary(){
+ const text=document.getElementById('transcript').value.trim();
+ if(!text){
+  alert('សូមបញ្ចូលអត្ថបទជាមុន!');
+  return;
+ }
+ const sentences=text.match(/[^.!?។]+[.!?។]?/g)||[text];
+ const result=sentences.slice(0,3).join(' ').trim();
+ document.getElementById('summary').value=
+ 'សេចក្ដីសង្ខេបបឋម៖\n'+result;
+}
+
+function showSubtitle(){
+ const text=document.getElementById('subtitle').value.trim();
+ document.getElementById('subtitlePreview').textContent=
+ text||'សូមបញ្ចូល Subtitle ជាមុន។';
+}
+
+function downloadResults(){
+ const data=
+ 'KHMER AI VIDEO\n\n'+
+ 'TRANSCRIPT:\n'+document.getElementById('transcript').value+
+ '\n\nTRANSLATION:\n'+document.getElementById('translation').value+
+ '\n\nSUMMARY:\n'+document.getElementById('summary').value+
+ '\n\nSUBTITLE:\n'+document.getElementById('subtitle').value;
+ const blob=new Blob([data],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='khmer-ai-video-results.txt';
+ a.click();
+ URL.revokeObjectURL(url);
 }
 </script>
-
 </body>
-  </html>
-  
+</html>
+
