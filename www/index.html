@@ -57,8 +57,11 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <div class="row" style="margin-bottom:12px">
 <button class="voice on" id="vm">Piseth<br><small style="color:var(--mu)">ប្រុស</small></button>
 <button class="voice" id="vf">Sreymom<br><small style="color:var(--mu)">ស្រី</small></button></div>
+<div class="row" style="margin:-4px 0 8px"><button class="sm" id="pm">▶ ស្តាប់ Piseth</button><button class="sm" id="pf">▶ ស្តាប់ Sreymom</button></div>
+<select id="eng" style="margin-bottom:12px"><option value="gem">ម៉ាស៊ីនសំឡេង៖ Gemini</option><option value="sys">ម៉ាស៊ីនសំឡេង៖ ប្រព័ន្ធទូរស័ព្ទ</option></select>
 
 <button class="main" id="dub">ចាប់ផ្តើមបញ្ចូលសំឡេង</button>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu);margin-top:10px"><input type="checkbox" id="auto" checked> បង្កើតវីដេអូ និងរក្សាទុកក្នុងទូរស័ព្ទដោយស្វ័យប្រវត្តិ</label>
 <div id="msg"></div>
 
 <div class="card hide" id="player">
@@ -131,10 +134,11 @@ $('dub').onclick=async()=>{
     const segs=JSON.parse(j.candidates[0].content.parts[0].text);
     if(!Array.isArray(segs)||!segs.length)throw new Error('គ្មានលទ្ធផល');
     S.segs=segs;S.audio=[];S.last=-1;
-    if(!hasKm()){await genAudio(segs);if(S.audio.some(a=>!a))msg('ខ្លះបរាជ័យក្នុងការបង្កើតសំឡេង (អាចជាកម្រិតប្រើប្រាស់)')}
+    if(useGemEng()){await genAudio(segs);if(S.audio.some(a=>!a))msg('ខ្លះបរាជ័យក្នុងការបង្កើតសំឡេង (អាចជាកម្រិតប្រើប្រាស់)')}
     hist.unshift({id:Date.now(),name:S.name,voice:S.voice,thumb:S.thumb,date:new Date().toLocaleDateString(),segs});
     hist=hist.slice(0,30);LS('hist',hist);renderHist();
-    $('player').classList.remove('hide');msg('រួចរាល់ ចុចចាក់វីដេអូដើម្បីស្តាប់សំឡេងខ្មែរ');
+    $('player').classList.remove('hide');msg('បកប្រែរួចរាល់');
+    if($('auto').checked){await exportVideo()}
   }catch(e){msg('បរាជ័យ៖ '+e.message)}
   $('dub').disabled=false;
 };
@@ -153,9 +157,15 @@ function say(t){
 const vid=$('vid');
 const sa=new Audio();
 async function ttsBlob(text){
-  const p=await gem('gemini-3.1-flash-tts-preview',{contents:[{parts:[{text}]}],
-    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voice==='m'?'Puck':'Kore'}}}}});
-  return URL.createObjectURL(wav((p.inlineData||p.inline_data).data));
+  let last;
+  for(const m of ['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts']){
+    try{
+      const p=await gem(m,{contents:[{parts:[{text}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voice==='m'?'Puck':'Kore'}}}}});
+      return URL.createObjectURL(wav((p.inlineData||p.inline_data).data));
+    }catch(e){last=e}
+  }
+  throw last;
 }
 async function genAudio(segs){
   let q=0,done=0;
@@ -226,7 +236,7 @@ function wav(b64){
 function hasKm(){try{return 'speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>v.lang.toLowerCase().replace('_','-').startsWith('km'))}catch(e){return false}}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
 async function tstart(g){
-  let useGem=g||!hasKm();
+  let useGem=g||useGemEng();
   const t=$('ttxt').value.trim();
   if(!t)return msg('សូមវាយអក្សរជាមុន');
   msg('កំពុងបកប្រែ…');$('tspeak').disabled=$('tgem').disabled=true;
@@ -234,10 +244,7 @@ async function tstart(g){
     const km=await toKhmer(t);$('ttxt').value=km;$('tout').textContent='';
     if(useGem){
       msg('កំពុងបង្កើតសំឡេង…');
-      const p=await gem('gemini-3.1-flash-tts-preview',{contents:[{parts:[{text:km}]}],
-        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.voice==='m'?'Puck':'Kore'}}}}});
-      const d=(p.inlineData||p.inline_data).data;
-      const a=$('taud');a.src=URL.createObjectURL(wav(d));a.classList.remove('hide');try{await a.play()}catch(e){msg('ចុចប៊ូតុងចាក់ ដើម្បីស្តាប់');return}
+      const a=$('taud');a.src=await ttsBlob(km);a.classList.remove('hide');try{await a.play()}catch(e){msg('ចុចប៊ូតុងចាក់ ដើម្បីស្តាប់');return}
     }else{say(km)}
     msg(g||useGem===g?'រួចរាល់':'រួចរាល់ (ប្រើសំឡេង Gemini ព្រោះទូរស័ព្ទគ្មានសំឡេង Khmer)');
   }catch(e){msg('បរាជ័យ៖ '+e.message)}
@@ -257,14 +264,25 @@ function subs(c,text,W,H){
 async function saveOut(){
   if(!S.out)return;
   const P=window.Capacitor&&Capacitor.Plugins||{};
-  const name='aitver_'+Date.now()+'.'+S.out.ext;
+  const name='aitver_'+Date.now();
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(S.out.blob)});
+  if(P.Media){
+    try{
+      try{await P.Media.createAlbum({name:'aitver'})}catch(e){}
+      const al=(await P.Media.getAlbums()).albums||[];
+      const a=al.find(x=>x.name==='aitver')||al.find(x=>/movies|download/i.test(x.name))||al[0];
+      if(!a)throw new Error('រកអាល់ប៊ុមមិនឃើញ');
+      await P.Media.saveVideo({path:'data:video/'+S.out.ext+';base64,'+b64,albumIdentifier:a.identifier,fileName:name});
+      msg('បានរក្សាទុកក្នុងទូរស័ព្ទ (Gallery, អាល់ប៊ុម '+a.name+')');
+      return;
+    }catch(e){msg('រក្សាទុកក្នុង Gallery មិនបាន ('+e.message+') ប្រើការចែករំលែកជំនួស')}
+  }
   try{
     if(P.Filesystem&&P.Share){
-      const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(S.out.blob)});
-      const r=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+      const r=await P.Filesystem.writeFile({path:name+'.'+S.out.ext,data:b64,directory:'CACHE'});
       await P.Share.share({title:'aitver',url:r.uri});
     }else{
-      const a=document.createElement('a');a.href=URL.createObjectURL(S.out.blob);a.download=name;a.click();
+      const a=document.createElement('a');a.href=URL.createObjectURL(S.out.blob);a.download=name+'.'+S.out.ext;a.click();
     }
   }catch(e){msg('រក្សាទុកមិនបាន៖ '+e.message)}
 }
@@ -314,9 +332,24 @@ async function exportVideo(){
     S.out={blob:new Blob(chunks,{type}),ext:type.includes('mp4')?'mp4':'webm'};
     const rv=$('rv');rv.src=URL.createObjectURL(S.out.blob);rv.classList.remove('hide');$('sv').classList.remove('hide');
     msg('រួចរាល់ ចុច "រក្សាទុក / ចែករំលែកវីដេអូ"');
+    if($('auto').checked)await saveOut();
   }catch(e){msg('បរាជ័យ៖ '+e.message)}
   $('exp').disabled=false;
 }
 $('exp').onclick=exportVideo;
+$('eng').value=LS('eng')||'gem';
+$('eng').onchange=()=>LS('eng',$('eng').value);
+function useGemEng(){return $('eng').value==='gem'||!hasKm()}
+async function preview(v){
+  S.voice=v;$('vm').classList.toggle('on',v==='m');$('vf').classList.toggle('on',v==='f');
+  const t='សួស្តី នេះគឺជាសំឡេងគំរូ';
+  try{
+    if(!useGemEng()){say(t);msg('កំពុងអានដោយសំឡេងប្រព័ន្ធ');return}
+    msg('កំពុងបង្កើតសំឡេងគំរូ…');
+    sa.src=await ttsBlob(t);await sa.play();msg('កំពុងស្តាប់សំឡេងគំរូ');
+  }catch(e){msg('បរាជ័យ៖ '+e.message)}
+}
+$('pm').onclick=()=>preview('m');
+$('pf').onclick=()=>preview('f');
 renderHist();
 </script></body></html>
