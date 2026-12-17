@@ -28,8 +28,14 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 .hi .t span{font-size:11px;color:var(--mu)}
 .hi img{width:44px;height:32px;border-radius:6px;object-fit:cover;background:#1f2a50}
 .sm{padding:6px 10px;font-size:12px;background:var(--bg);color:var(--bl2)}
-#msg{font-size:13px;color:var(--bl2);text-align:center;min-height:18px;margin:8px 0}
 .hide{display:none}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.page{display:none}.page.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0e1530;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav button{flex:1;border-radius:0;background:none;color:var(--mu);font-size:13px;padding:14px 4px;border-top:2px solid transparent}
+nav button.on{color:var(--bl2);border-top-color:var(--bl)}
+#msg{position:fixed;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));background:#141b33;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--bl2);text-align:center;z-index:8}
+#msg:empty{display:none}
 </style></head><body>
 <div class="head"><div class="logo">AI</div><div><h1>aitver</h1><p class="sub">បកប្រែវីដេអូជាភាសាខ្មែរ</p></div>
 <button id="gear" style="margin-left:auto;flex:0 0 auto" aria-label="ការកំណត់">API</button></div>
@@ -38,14 +44,13 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <p class="lbl">Gemini API key (ទទួលបានឥតគិតថ្លៃពី aistudio.google.com)</p>
 <input type="password" id="key" placeholder="AIza...">
 <button class="sm" id="savekey" style="margin-top:8px">រក្សាទុក</button></div>
-
+<div class="page on" id="pg1">
 <div class="card pick">
 <img class="th" id="thumb" alt="">
 <div style="min-width:0"><p id="fname" style="margin:0;font-size:13px">មិនទាន់ជ្រើសវីដេអូ</p>
 <p class="sub" id="fdur"></p>
 <label for="file" class="sm" id="choose" style="display:inline-block;margin-top:6px;border-radius:10px;cursor:pointer">ជ្រើសវីដេអូ</label></div>
 <input type="file" id="file" accept="video/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
-
 <p class="lbl">ម៉ូដែល AI</p>
 <select id="model" style="margin-bottom:12px">
 <option value="gemini-3.8-flash">Gemini 3.8 Flash (ឆ្លាតបំផុត)</option>
@@ -53,6 +58,23 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (លឿន)</option>
 <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
 </select>
+<div class="card">
+<p class="lbl">ឈ្មោះតួអង្គ / ពាក្យពិសេស (ជម្រើស) ឧ. Luo Tian = ឡូ ធៀន</p>
+<textarea id="gloss" rows="2" placeholder="Luo Tian = ឡូ ធៀន" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;resize:vertical"></textarea>
+<p class="lbl" style="margin-top:10px">អក្សរបកប្រែលើវីដេអូ</p>
+<select id="subpos"><option value="bottom">នៅខាងក្រោម</option><option value="top">នៅខាងលើ (ជៀសអក្សរដើម)</option><option value="off">មិនបង្ហាញ</option></select>
+</div>
+<button class="main" id="dub">ចាប់ផ្តើមបញ្ចូលសំឡេង</button>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu);margin-top:10px"><input type="checkbox" id="auto" checked> បង្កើតវីដេអូ និងរក្សាទុកក្នុងទូរស័ព្ទដោយស្វ័យប្រវត្តិ</label>
+<div class="card hide" id="player">
+<video id="vid" controls playsinline></video>
+<div class="cap" id="cap"></div>
+<button class="main" id="exp" style="height:44px;font-size:14px;margin-bottom:8px">បង្កើតវីដេអូដែលមានសំឡេង និងអក្សរ</button>
+<video id="rv" controls playsinline class="hide" style="margin-bottom:8px"></video>
+<button class="main hide" id="sv" style="height:42px;font-size:14px;margin-bottom:8px;background:#1f2a50">រក្សាទុក / ចែករំលែកវីដេអូ</button>
+<button class="sm" id="srt" style="width:100%">ទាញយក / ចែករំលែកអក្សររត់ (SRT)</button></div>
+</div>
+<div class="page" id="pg2">
 <p class="lbl">សំឡេង</p>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px">
 <button class="voice on" id="vm">Piseth<br><small style="color:var(--mu)">ប្រុស</small></button>
@@ -67,14 +89,7 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <div id="c2" class="hide"><p class="lbl">សំឡេងតួអង្គទី 2 (តួអង្គទី 1 ប្រើសំឡេង Piseth/Sreymom ខាងលើ)</p>
 <select id="v2" style="margin-bottom:8px"><option value="f">ស្រី (Sreymom)</option><option value="m">ប្រុស (Piseth)</option><option value="m2">ប្រុស (Dara)</option><option value="f2">ស្រី (Bopha)</option></select>
 <button class="sm" id="p2" style="width:100%;margin-bottom:8px">▶ ស្តាប់តួអង្គទី 2</button></div>
-<select id="eng" style="margin-bottom:12px"><option value="gem">ម៉ាស៊ីនសំឡេង៖ Gemini</option><option value="sys">ម៉ាស៊ីនសំឡេង៖ ប្រព័ន្ធទូរស័ព្ទ</option></select>
-
-<div class="card">
-<p class="lbl">ឈ្មោះតួអង្គ / ពាក្យពិសេស (ជម្រើស) ឧ. Luo Tian = ឡូ ធៀន</p>
-<textarea id="gloss" rows="2" placeholder="Luo Tian = ឡូ ធៀន" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;resize:vertical"></textarea>
-<p class="lbl" style="margin-top:10px">អក្សរបកប្រែលើវីដេអូ</p>
-<select id="subpos"><option value="bottom">នៅខាងក្រោម</option><option value="top">នៅខាងលើ (ជៀសអក្សរដើម)</option><option value="off">មិនបង្ហាញ</option></select>
-</div>
+<select id="eng" style="margin-bottom:12px"><option value="goog">ម៉ាស៊ីនសំឡេង៖ Google (ឥតគិតថ្លៃ, សំឡេងតែមួយ)</option><option value="gem">ម៉ាស៊ីនសំឡេង៖ Gemini (មានកម្រិតប្រចាំថ្ងៃ)</option><option value="sys">ម៉ាស៊ីនសំឡេង៖ ប្រព័ន្ធទូរស័ព្ទ</option></select>
 <div class="card">
 <p class="lbl">សំឡេងខ្មែរ (dub)៖ <span id="dl">100%</span></p>
 <input type="range" id="vdub" min="0" max="200" value="100" style="width:100%">
@@ -82,18 +97,8 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <input type="range" id="vorg" min="0" max="100" value="12" style="width:100%">
 <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="mute"> បិទសំឡេងដើម</label>
 </div>
-<button class="main" id="dub">ចាប់ផ្តើមបញ្ចូលសំឡេង</button>
-<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu);margin-top:10px"><input type="checkbox" id="auto" checked> បង្កើតវីដេអូ និងរក្សាទុកក្នុងទូរស័ព្ទដោយស្វ័យប្រវត្តិ</label>
-<div id="msg"></div>
-
-<div class="card hide" id="player">
-<video id="vid" controls playsinline></video>
-<div class="cap" id="cap"></div>
-<button class="main" id="exp" style="height:44px;font-size:14px;margin-bottom:8px">បង្កើតវីដេអូដែលមានសំឡេង និងអក្សរ</button>
-<video id="rv" controls playsinline class="hide" style="margin-bottom:8px"></video>
-<button class="main hide" id="sv" style="height:42px;font-size:14px;margin-bottom:8px;background:#1f2a50">រក្សាទុក / ចែករំលែកវីដេអូ</button>
-<button class="sm" id="srt" style="width:100%">ទាញយក / ចែករំលែកអក្សររត់ (SRT)</button></div>
-
+</div>
+<div class="page" id="pg3">
 <div class="card">
 <p class="lbl">បកប្រែអក្សរទៅជាសំឡេង</p>
 <textarea id="ttxt" rows="3" placeholder="វាយ ឬបិទភ្ជាប់អក្សរ (ភាសាណាក៏បាន)" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;resize:vertical"></textarea>
@@ -103,11 +108,20 @@ input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;
 <p class="sub" id="tout" style="font-size:14px;color:var(--bl2);margin-top:8px;white-space:pre-wrap"></p>
 <audio id="taud" controls class="hide" style="width:100%;margin-top:8px"></audio>
 </div>
-
+</div>
+<div class="page" id="pg4">
 <p class="lbl">ប្រវត្តិ</p>
 <div class="card" id="hist"></div>
+</div>
+<p id="ver" style="text-align:center;font-size:11px;color:var(--mu);margin:16px 0 0">aitver v3.4</p>
+<nav id="nav">
+<button data-p="1" class="on">វីដេអូ</button>
+<button data-p="2">សំឡេង</button>
+<button data-p="3">អក្សរ</button>
+<button data-p="4">ប្រវត្តិ</button>
+</nav>
+<div id="msg"></div>
 
-<p id="ver" style="text-align:center;font-size:11px;color:var(--mu);margin:16px 0 0">aitver v3.2</p>
 <script>
 window.addEventListener('error',e=>{const m=document.getElementById('msg');if(m)m.textContent='កំហុស script៖ '+e.message});
 const $=id=>document.getElementById(id);
@@ -195,7 +209,7 @@ const sa=new Audio();
 const DUR={};
 const VN={m:'Puck',f:'Kore',m2:'Charon',f2:'Aoede'};
 function vkOf(sg){return (S.chars===2&&+sg.speaker===2)?$('v2').value:S.voice}
-async function ttsBlob(text,vk){vk=vk||S.voice;
+async function ttsGemini(text,vk){vk=vk||S.voice;
   let last;
   for(const m of ['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts']){
     try{
@@ -210,6 +224,45 @@ async function genAudio(segs){
   let q=0,done=0;
   async function w(){while(q<segs.length){const i=q++;if(S.audio[i])continue;try{S.audio[i]=await ttsBlob(segs[i].text,vkOf(segs[i]))}catch(e){S.audio[i]=null}msg('កំពុងបង្កើតសំឡេង '+(++done)+'/'+segs.length)}}
   await Promise.all([w(),w()]);
+}
+
+const HTTP=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+function chunks(t,n=170){
+  const out=[];let cur='';
+  for(const w of t.split(/(?<=[\s។៕!?.,])/)){if((cur+w).length>n&&cur){out.push(cur.trim());cur=w}else cur+=w}
+  if(cur.trim())out.push(cur.trim());
+  return out.flatMap(c=>{if(c.length<=n)return [c];const a=Array.from(c),r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n).join(''));return r});
+}
+async function ttsGoogle(text){
+  const H=HTTP();if(!H)throw new Error('Google TTS ប្រើបានតែក្នុង app Android');
+  const parts=[];
+  for(const c of chunks(text)){
+    const r=await H.get({url:'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=km&q='+encodeURIComponent(c),responseType:'blob',headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'}});
+    if(r.status!==200||!r.data)throw new Error('Google TTS បរាជ័យ ('+r.status+')');
+    const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);
+  }
+  const url=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));
+  DUR[url]=await new Promise(ok=>{const a=new Audio(url);a.onloadedmetadata=()=>ok(a.duration||0);a.onerror=()=>ok(0)});
+  return url;
+}
+const TCACHE={};
+async function ttsBlob(text,vk){
+  vk=vk||S.voice;
+  const e=$('eng').value,useG=e==='goog'||(e==='sys'&&!hasKm());
+  const key=(useG?'g':'m')+'|'+vk+'|'+text;
+  if(TCACHE[key])return TCACHE[key];
+  let u;
+  if(useG&&HTTP())u=await ttsGoogle(text);
+  else{
+    try{u=await ttsGemini(text,vk)}
+    catch(err){
+      const q=/quota|429|exceed/i.test(err.message);
+      if(q&&HTTP())u=await ttsGoogle(text);
+      else if(q)throw new Error('ដល់កម្រិតប្រើប្រាស់ឥតគិតថ្លៃរបស់ Gemini TTS សម្រាប់ថ្ងៃនេះ (ប្រហែល 10 ដង) សូមរង់ចាំ ឬប្រើម៉ាស៊ីនសំឡេងផ្សេង');
+      else throw err;
+    }
+  }
+  TCACHE[key]=u;return u;
 }
 function speakSeg(i){
   if(S.audio&&S.audio[i]){const sg=S.segs[i],nx=S.segs[i+1],slot=Math.max(0.5,Math.min((sg.end-sg.start)+0.6,nx?nx.start-sg.start-0.05:9e9)),r=Math.min(1.8,Math.max(1,(DUR[S.audio[i]]||0)/slot));sa.src=S.audio[i];sa.defaultPlaybackRate=r;sa.playbackRate=r;sa.play().catch(()=>{})}
@@ -377,9 +430,9 @@ async function exportVideo(){
   $('exp').disabled=false;
 }
 $('exp').onclick=exportVideo;
-$('eng').value=LS('eng')||'gem';
+$('eng').value=LS('eng')||'goog';
 $('eng').onchange=()=>LS('eng',$('eng').value);
-function useGemEng(){return $('eng').value==='gem'||!hasKm()}
+function useGemEng(){return $('eng').value!=='sys'||!hasKm()}
 async function preview(v){
   setVoice(v);
   const t='សួស្តី នេះគឺជាសំឡេងគំរូ';
@@ -424,5 +477,13 @@ $('p2').onclick=async()=>{
 };
 $('gloss').value=LS('gloss')||'';$('gloss').oninput=()=>LS('gloss',$('gloss').value);
 $('subpos').value=LS('subpos')||'bottom';$('subpos').onchange=()=>LS('subpos',$('subpos').value);
+function showPage(n){
+  document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='pg'+n));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p==String(n)));
+  window.scrollTo(0,0);LS('page',n);
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.p));
+$('msg').onclick=()=>{$('msg').textContent=''};
+showPage(1);
 renderHist();
 </script></body></html>
