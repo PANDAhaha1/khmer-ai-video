@@ -1,77 +1,296 @@
-name: Build APK
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: Add Android
-        run: |
-          npm install
-          npx cap add android
-          npx cap sync android
-      - name: Make app icon
-        run: |
-          pip install pillow
-          cat > gen_icons.py <<'EOF'
-          from PIL import Image, ImageDraw
-          import os
-          os.makedirs('assets', exist_ok=True)
-          S = 1024
-          def bg():
-              im = Image.new('RGB', (S, S))
-              d = ImageDraw.Draw(im)
-              for y in range(S):
-                  t = y / S
-                  d.line([(0, y), (S, y)], fill=(int(37 + 20 * t), int(99 - 30 * t), int(235 - 60 * t)))
-              return im
-          def glyph():
-              im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-              d = ImageDraw.Draw(im)
-              hs = [170, 300, 460, 300, 170]
-              w, gap = 70, 40
-              x = (S - (5 * w + 4 * gap)) // 2
-              for i, h in enumerate(hs):
-                  c = (255, 255, 255, 255) if i == 2 else (219, 231, 255, 255)
-                  d.rounded_rectangle([x, S // 2 - h // 2 + 30, x + w, S // 2 + h // 2 + 30], radius=35, fill=c)
-                  x += w + gap
-              cx, cy, r = 690, 290, 62
-              d.polygon([(cx, cy - r), (cx + r * 0.28, cy - r * 0.28), (cx + r, cy), (cx + r * 0.28, cy + r * 0.28),
-                         (cx, cy + r), (cx - r * 0.28, cy + r * 0.28), (cx - r, cy), (cx - r * 0.28, cy - r * 0.28)],
-                        fill=(255, 255, 255, 255))
-              return im
-          g = glyph()
-          b = bg()
-          b.save('assets/icon-background.png')
-          g.save('assets/icon-foreground.png')
-          full = b.convert('RGBA')
-          full.alpha_composite(g)
-          full.convert('RGB').save('assets/icon-only.png')
-          EOF
-          python3 gen_icons.py
-          npm install --no-save @capacitor/assets
-          npx capacitor-assets generate --android
-      - name: Build APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: aitver (latest)
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+<!doctype html>
+<html lang="km"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>aitver</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#26304f;--tx:#e8ecf8;--mu:#8b95b8;--bl:#3b82f6;--bl2:#7aa7ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+h1{font-size:18px;margin:0}.sub{font-size:12px;color:var(--mu);margin:0}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--bl);display:flex;align-items:center;justify-content:center;font-weight:700}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px}
+.lbl{font-size:12px;color:var(--mu);margin:0 0 6px}
+button{font:inherit;color:var(--tx);border:0;border-radius:10px;background:var(--card);padding:10px;cursor:pointer}
+.main{width:100%;height:46px;background:var(--bl);color:#fff;font-weight:600;font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.voice{border:1px solid var(--line);text-align:center}
+.voice.on{border:2px solid var(--bl)}
+.pick{display:flex;gap:10px;align-items:center}
+.th{width:96px;height:64px;border-radius:8px;background:#1f2a50;object-fit:cover;flex-shrink:0}
+video{width:100%;border-radius:10px;background:#000;max-height:260px}
+.cap{min-height:44px;text-align:center;font-size:15px;padding:8px 4px;color:var(--bl2)}
+select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit}
+input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit}
+.hi{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.hi:first-of-type{border-top:0}
+.hi .t{flex:1;min-width:0}.hi .t b{display:block;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hi .t span{font-size:11px;color:var(--mu)}
+.hi img{width:44px;height:32px;border-radius:6px;object-fit:cover;background:#1f2a50}
+.sm{padding:6px 10px;font-size:12px;background:var(--bg);color:var(--bl2)}
+.hide{display:none}
+.er{border-top:1px solid var(--line);padding:10px 0}
+.er:first-child{border-top:0}
+.er .tm{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--mu)}
+.er .tm input[type=number]{width:64px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit}
+.er .tm select{width:auto;padding:6px}
+.er textarea{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;resize:vertical}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.page{display:none}.page.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0e1530;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav button{flex:1;border-radius:0;background:none;color:var(--mu);font-size:13px;padding:14px 4px;border-top:2px solid transparent}
+nav button.on{color:var(--bl2);border-top-color:var(--bl)}
+#msg{position:fixed;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));background:#141b33;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--bl2);text-align:center;z-index:8}
+#msg:empty{display:none}
+</style></head><body>
+<div class="head"><div class="logo">AI</div><div><h1>aitver</h1><p class="sub">បកប្រែវីដេអូជាភាសាខ្មែរ</p></div>
+<button id="gear" style="margin-left:auto;flex:0 0 auto" aria-label="ការកំណត់">API</button></div>
 
+<div class="card hide" id="keybox">
+<p class="lbl">Gemini API key (ទទួលបានឥតគិតថ្លៃពី aistudio.google.com)</p>
+<input type="password" id="key" placeholder="AIza...">
+<button class="sm" id="savekey" style="margin-top:8px">រក្សាទុក</button></div>
+<div class="page on" id="pg1">
+<div class="card pick">
+<img class="th" id="thumb" alt="">
+<div style="min-width:0"><p id="fname" style="margin:0;font-size:13px">មិនទាន់ជ្រើសវីដេអូ</p>
+<p class="sub" id="fdur"></p>
+<label for="file" class="sm" id="choose" style="display:inline-block;margin-top:6px;border-radius:10px;cursor:pointer">ជ្រើសវីដេអូ</label></div>
+<input type="file" id="file" accept="video/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
+<p class="lbl">ម៉ូដែល AI</p>
+<select id="model" style="margin-bottom:12px">
+<option value="gemini-3.8-flash">Gemini 3.8 Flash (ឆ្លាតបំផុត)</option>
+<option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+<option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (លឿន)</option>
+<option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
+</select>
+<div class="card">
+<p class="lbl">ឈ្មោះតួអង្គ / ពាក្យពិសេស (ជម្រើស) ឧ. Luo Tian = ឡូ ធៀន</p>
+<textarea id="gloss" rows="2" placeholder="Luo Tian = ឡូ ធៀន" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;resize:vertical"></textarea>
+<p class="lbl" style="margin-top:10px">អក្សរបកប្រែលើវីដេអូ</p>
+<select id="subpos"><option value="bottom">នៅខាងក្រោម</option><option value="top">នៅខាងលើ (ជៀសអក្សរដើម)</option><option value="off">មិនបង្ហាញ</option></select>
+</div>
+<button class="main" id="dub">បកប្រែវីដេអូ</button>
+<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu);margin-top:10px"><input type="checkbox" id="auto" checked> រក្សាទុកក្នុងទូរស័ព្ទដោយស្វ័យប្រវត្តិ ពេលវីដេអូរួច</label>
+<div class="card hide" id="editor">
+<p class="lbl">កែអក្សរមុនបង្កើតសំឡេង (ពេលវេលា ជាវិនាទី)</p>
+<div id="elist"></div>
+<button class="sm" id="egen" style="width:100%;margin-top:8px">បង្កើតសំឡេងទាំងអស់ (ស្តាប់ក្នុងវីដេអូ)</button>
+</div>
+<div class="card hide" id="player">
+<video id="vid" controls playsinline></video>
+<div class="cap" id="cap"></div>
+<button class="main" id="exp" style="height:44px;font-size:14px;margin-bottom:8px">បង្កើតវីដេអូដែលមានសំឡេង និងអក្សរ</button>
+<video id="rv" controls playsinline class="hide" style="margin-bottom:8px"></video>
+<button class="main hide" id="sv" style="height:42px;font-size:14px;margin-bottom:8px;background:#1f2a50">រក្សាទុក / ចែករំលែកវីដេអូ</button>
+<button class="sm" id="srt" style="width:100%">ទាញយក / ចែករំលែកអក្សររត់ (SRT)</button></div>
+</div>
+<div class="page" id="pg2">
+<p class="lbl">សំឡេង</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px">
+<button class="voice on" id="vm">Piseth<br><small style="color:var(--mu)">ប្រុស</small></button>
+<button class="voice" id="vf">Sreymom<br><small style="color:var(--mu)">ស្រី</small></button>
+<button class="voice" id="vm2">Dara<br><small style="color:var(--mu)">ប្រុស ២</small></button>
+<button class="voice" id="vf2">Bopha<br><small style="color:var(--mu)">ស្រី ២</small></button>
+<button class="voice" id="vc">Clone<br><small style="color:var(--mu)">សំឡេងគំរូ</small></button></div>
+<div class="card">
+<p class="lbl">Clone សំឡេង (VoxCPM2)</p>
+<input type="text" id="curl" placeholder="URL ពី Colab" style="margin-bottom:8px">
+<input type="password" id="ctok" placeholder="TOKEN ពី Colab" style="margin-bottom:8px">
+<label style="display:block;font-size:13px;margin-bottom:8px"><input type="checkbox" id="cok"> នេះជាសំឡេងខ្ញុំ ឬម្ចាស់សំឡេងបានអនុញ្ញាត</label>
+<p class="lbl">សំឡេងគំរូ ១០–៣០ វិនាទី (ក្រោម 3MB)</p>
+<input type="file" id="cref" accept="audio/*">
+<p class="sub" id="cname"></p>
+<button class="sm" id="pc" style="width:100%;margin-top:8px">▶ ស្តាប់ Clone</button></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px">
+<button class="sm" id="pm">▶ ស្តាប់ Piseth</button><button class="sm" id="pf">▶ ស្តាប់ Sreymom</button>
+<button class="sm" id="pm2">▶ ស្តាប់ Dara</button><button class="sm" id="pf2">▶ ស្តាប់ Bopha</button></div>
+<p class="lbl">ចំនួនតួអង្គក្នុងវីដេអូ</p>
+<select id="chars" style="margin-bottom:8px"><option value="1">1 តួអង្គ</option><option value="2">2 តួអង្គ</option></select>
+<div id="c2" class="hide"><p class="lbl">សំឡេងតួអង្គទី 2 (តួអង្គទី 1 ប្រើសំឡេង Piseth/Sreymom ខាងលើ)</p>
+<select id="v2" style="margin-bottom:8px"><option value="f">ស្រី (Sreymom)</option><option value="m">ប្រុស (Piseth)</option><option value="m2">ប្រុស (Dara)</option><option value="f2">ស្រី (Bopha)</option><option value="c">Clone</option></select>
+<button class="sm" id="p2" style="width:100%;margin-bottom:8px">▶ ស្តាប់តួអង្គទី 2</button></div>
+<select id="eng" style="margin-bottom:12px"><option value="goog">ម៉ាស៊ីនសំឡេង៖ Google (ឥតគិតថ្លៃ, សំឡេងតែមួយ)</option><option value="gem">ម៉ាស៊ីនសំឡេង៖ Gemini (មានកម្រិតប្រចាំថ្ងៃ)</option><option value="sys">ម៉ាស៊ីនសំឡេង៖ ប្រព័ន្ធទូរស័ព្ទ</option></select>
+<p class="lbl">ល្បឿនសំឡេង</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
+<button class="voice on" id="s1">1x</button><button class="voice" id="s125">1.25x</button><button class="voice" id="s15">1.50x</button></div>
+<div class="card">
+<p class="lbl">សំឡេងខ្មែរ (dub)៖ <span id="dl">100%</span></p>
+<input type="range" id="vdub" min="0" max="200" value="100" style="width:100%">
+<p class="lbl" style="margin-top:10px">សំឡេងដើម៖ <span id="ol">12%</span></p>
+<input type="range" id="vorg" min="0" max="100" value="12" style="width:100%">
+<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px"><input type="checkbox" id="mute"> បិទសំឡេងដើម</label>
+</div>
+</div>
+<div class="page" id="pg3">
+<div class="card">
+<p class="lbl">បកប្រែអក្សរទៅជាសំឡេង</p>
+<textarea id="ttxt" rows="3" placeholder="វាយ ឬបិទភ្ជាប់អក្សរ (ភាសាណាក៏បាន)" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;resize:vertical"></textarea>
+<div class="row" style="margin-top:8px">
+<button class="main" id="ttr" style="height:42px;font-size:14px;background:#1f2a50">បកប្រែ</button>
+<button class="main" id="tread" style="height:42px;font-size:14px">អាន</button></div>
+<button class="main" id="tspeak" style="height:42px;font-size:14px;margin-top:8px">បកប្រែ និងអាន</button>
+<p class="sub" style="margin-top:8px">បកប្រែរួច អ្នកអាចកែអក្សរក្នុងប្រអប់ រួចចុច "អាន"។ លេខ និងសញ្ញាត្រូវបានបម្លែងជាពាក្យសម្រាប់អានឲ្យត្រឹមត្រូវ។</p>
+
+<p class="sub" id="tout" style="font-size:14px;color:var(--bl2);margin-top:8px;white-space:pre-wrap"></p>
+<audio id="taud" controls class="hide" style="width:100%;margin-top:8px"></audio>
+</div>
+</div>
+<div class="page" id="pg4">
+<p class="lbl">ប្រវត្តិ</p>
+<div class="card" id="hist"></div>
+</div>
+<p id="ver" style="text-align:center;font-size:11px;color:var(--mu);margin:16px 0 0">aitver v4.0</p>
+<nav id="nav">
+<button data-p="1" class="on">វីដេអូ</button>
+<button data-p="2">សំឡេង</button>
+<button data-p="3">អក្សរ</button>
+<button data-p="4">ប្រវត្តិ</button>
+</nav>
+<div id="msg"></div>
+
+<script>
+window.addEventListener('error',e=>{const m=document.getElementById('msg');if(m)m.textContent='កំហុស script៖ '+e.message});
+const $=id=>document.getElementById(id);
+const S={file:null,thumb:'',voice:'m',segs:[],last:-1,name:''};
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let hist=LS('hist')||[];
+$('model').value=LS('model')||'gemini-3.5-flash-lite';
+$('model').onchange=()=>LS('model',$('model').value);
+if(!LS('key'))$('keybox').classList.remove('hide');
+$('gear').onclick=()=>{$('keybox').classList.toggle('hide');$('key').value=LS('key')||''};
+$('savekey').onclick=()=>{LS('key',$('key').value.trim());$('keybox').classList.add('hide');msg('បានរក្សាទុក')};
+function msg(t){$('msg').textContent=t}
+const VID={m:'vm',f:'vf',m2:'vm2',f2:'vf2',c:'vc'},VNAME={m:'Piseth',f:'Sreymom',m2:'Dara',f2:'Bopha',c:'Clone'};
+function resetAudio(){
+  if(!(S.audio&&S.audio.length)&&!S.out)return;
+  S.audio=[];S.last=-1;S.out=null;sa.pause();$('rv').classList.add('hide');$('sv').classList.add('hide');
+  msg('សំឡេងបានប្តូរ សូមបង្កើតសំឡេង ឬវីដេអូម្តងទៀត');
+}
+function setVoice(v){if(v!==S.voice)resetAudio();S.voice=v;for(const k in VID)$(VID[k]).classList.toggle('on',k===v)}
+for(const k in VID)$(VID[k]).onclick=()=>setVoice(k);
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  vid.pause();sa.pause();S.segs=[];S.audio=[];S.last=-1;S.out=null;S.histId=null;S.thumb='';
+  $('thumb').removeAttribute('src');$('cap').textContent='';msg('');renderEditor();
+  ['player','rv','sv'].forEach(id=>$(id).classList.add('hide'));
+  S.file=f;S.name=f.name;S.url=URL.createObjectURL(f);$('fname').textContent=f.name;
+  const v=$('vid');v.src=URL.createObjectURL(f);applyVol();
+  v.onloadeddata=()=>{
+    $('fdur').textContent=Math.round(v.duration)+' វិនាទី';
+    v.currentTime=Math.min(1,v.duration/2);
+    v.onseeked=()=>{
+      const c=document.createElement('canvas');c.width=160;c.height=106;
+      c.getContext('2d').drawImage(v,0,0,160,106);
+      S.thumb=c.toDataURL('image/jpeg',.6);$('thumb').src=S.thumb;
+      v.onseeked=null;v.currentTime=0;
+    };
+  };
+};
+function b64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf('base64,')+7));r.onerror=no;r.readAsDataURL(f)})}
+$('dub').onclick=async()=>{
+  const key=LS('key');
+  if(!key){$('keybox').classList.remove('hide');return msg('សូមបញ្ចូល Gemini API key ជាមុន')}
+  if(!S.file)return msg('សូមជ្រើសវីដេអូជាមុន');
+  if(S.file.size>300*1024*1024)return msg('វីដេអូធំពេក (អតិបរមា 300MB)');
+  S.chars=+$('chars').value;msg('កំពុងបកប្រែ… សូមរង់ចាំ');$('dub').disabled=true;
+  try{
+    const file=S.file,part=await videoPart(file,key);
+    msg('កំពុងបកប្រែ… វីដេអូវែងត្រូវរង់ចាំយូរ');
+    const body={contents:[{parts:[
+      part,
+      {text:PROMPT()}
+    ]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:65536}};
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('model').value)+':generateContent?key='+encodeURIComponent(key),
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error&&j.error.message||'API error');
+    if(file!==S.file)throw new Error('វីដេអូត្រូវបានប្តូរ សូមចុចបកប្រែម្តងទៀត');
+    if(j.candidates[0].finishReason==='MAX_TOKENS')throw new Error('វីដេអូវែងពេក អក្សរបកប្រែមិនចប់ សូមកាត់ជាពីរផ្នែក');
+    const segs=JSON.parse(j.candidates[0].content.parts[0].text);
+    if(!Array.isArray(segs)||!segs.length)throw new Error('គ្មានលទ្ធផល');
+    S.segs=segs;S.audio=[];S.last=-1;
+    hist.unshift({id:(S.histId=Date.now()),name:S.name,voice:S.voice,thumb:S.thumb,date:new Date().toLocaleDateString(),segs});
+    hist=hist.slice(0,30);LS('hist',hist);renderHist();
+    $('player').classList.remove('hide');renderEditor();
+    msg('បកប្រែរួចរាល់ សូមពិនិត្យ និងកែអក្សរខាងក្រោម រួចចុច "បង្កើតវីដេអូ…"');
+  }catch(e){msg('បរាជ័យ៖ '+e.message)}
+  $('dub').disabled=false;
+};
+async function videoPart(f,key){
+  const type=f.type||'video/mp4';
+  if(f.size<=14*1024*1024)return {inline_data:{mime_type:type,data:await b64(f)}};
+  const base='https://generativelanguage.googleapis.com/',q='?key='+encodeURIComponent(key);
+  msg('កំពុង upload វីដេអូ…');
+  const st=await fetch(base+'upload/v1beta/files'+q,{method:'POST',headers:{'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(f.size),'X-Goog-Upload-Header-Content-Type':type,'Content-Type':'application/json'},body:JSON.stringify({file:{display_name:'aitver'}})});
+  const url=st.headers.get('x-goog-upload-url');
+  if(!st.ok||!url)throw new Error('ចាប់ផ្តើម upload មិនបាន ('+st.status+')');
+  const up=await fetch(url,{method:'POST',headers:{'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize'},body:f});
+  if(!up.ok)throw new Error('upload បរាជ័យ ('+up.status+')');
+  let info=(await up.json()).file;
+  for(let i=0;info.state==='PROCESSING'&&i<120;i++){
+    msg('Gemini កំពុងរៀបចំវីដេអូ…');await new Promise(ok=>setTimeout(ok,5000));
+    const r=await fetch(base+'v1beta/'+info.name+q);if(r.ok)info=await r.json();
+  }
+  if(info.state!=='ACTIVE')throw new Error('Gemini រៀបចំវីដេអូមិនបាន');
+  return {file_data:{mime_type:type,file_uri:info.uri}};
+}
+function PROMPT(){
+  const g=($('gloss').value||'').trim();
+  return 'You are a professional dubbing translator. Watch this video carefully and listen to the speech. The video may contain burned-in subtitles in other languages: use them together with the audio to get the meaning exactly right. '
+  +'Translate every spoken line into natural spoken Khmer suitable for dubbing (similar length to the original speech, do not summarize, do not invent). '
+  +'Keep character names and proper nouns consistent: transliterate names into Khmer script the same way every time.'
+  +(g?' Use these names/terms exactly as given: '+g+'.':'')
+  +(S.chars===2?' There are two different speakers: label the first speaker 1 and the second speaker 2 (tell them apart by voice and by who is on screen).':'')
+  +' Split into one item per spoken sentence, in time order, with accurate non-overlapping start and end times in seconds (decimals allowed). '
+  +'Return ONLY a JSON array of objects {"start":seconds,"end":seconds,'+(S.chars===2?'"speaker":1 or 2,':'')+'"text":"Khmer text"}.';
+}
+
+function pickVoice(vk){vk=vk||S.voice;
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('km'));
+  if(!vs.length)return null;
+  const m=vs.find(v=>/male|ប្រុស/i.test(v.name)&&!/female/i.test(v.name)),f=vs.find(v=>/female|ស្រី/i.test(v.name));
+  return vk[0]==='m'?(m||vs[0]):(f||vs[0]);
+}
+const PITCH={m:.8,f:1.2,m2:.65,f2:1.35};
+function say(t,vk){vk=vk||S.voice;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='km-KH';
+  const v=pickVoice(vk);if(v)u.voice=v;
+  u.volume=Math.min(1,$('vdub').value/100);u.pitch=PITCH[vk]||1;u.rate=Math.min(2,1.05*S.spd);speechSynthesis.speak(u);
+}
+const vid=$('vid');
+const sa=new Audio();
+const DUR={};
+const VN={m:'Puck',f:'Kore',m2:'Charon',f2:'Aoede'};
+function vkOf(sg){return (S.chars===2&&+sg.speaker===2)?$('v2').value:S.voice}
+async function ttsGemini(text,vk){vk=vk||S.voice;
+  let last;
+  for(const m of ['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts']){
+    try{
+      const p=await gem(m,{contents:[{parts:[{text}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VN[vk]||'Kore'}}}}});
+      const d=(p.inlineData||p.inline_data).data;const u=URL.createObjectURL(wav(d));DUR[u]=(d.length*3/4)/48000;return u;
+    }catch(e){last=e}
+  }
+  throw last;
+}
+async function genAudio(segs){
+  let q=0,done=0;
+  async function w(){while(q<segs.length){const i=q++;if(S.audio[i])continue;try{S.audio[i]=await ttsBlob(segs[i].text,vkOf(segs[i]))}catch(e){S.audio[i]=null}msg('កំពុងបង្កើតសំឡេង '+(++done)+'/'+segs.length)}}
+  await Promise.all([w(),w()]);
+}
+
+const HTTP=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+function chunks(t,n=170){
+  const out=[];let cur='';
+  for(const w of t.split(/(?<=[\s។៕!?.,])/)){if((cur+w).length>n&&cur){out.push(cur.trim());cur=w}else cur+=w}
+  if(cur.trim())out.push(cur.trim());
+  return out.flatMap(c=>{if(c.length<=n)return [c];const a=Array.from(c),r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n).join(''));return r});
+}
+async function ttsGoogle(text){
+  const H=HTTP();if(!H)throw new Error('Google TTS ប្រើបានតែក្នុង app Android');
+  const parts=[];
+  for(const c of chunks(text)){
+    const r=await H.get({url:'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=km&q='+encodeURIComponent(c),responseType:'blob',headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'}});
+    if(r.status!==200||!
