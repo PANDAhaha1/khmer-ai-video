@@ -17,11 +17,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "Missing secret KEYSTORE_B64"; exit 1; }
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
       - name: Add Android
         run: |
           npm install
           npx cap add android
           npx cap sync android
+      - name: Add media permissions
+        run: |
+          sed -i 's|<application|<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /><uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <application|' android/app/src/main/AndroidManifest.xml
       - name: Make app icon
         run: |
           pip install pillow
@@ -63,18 +73,6 @@ jobs:
           python3 gen_icons.py
           npm install --no-save @capacitor/assets
           npx capacitor-assets generate --android
-      - name: Stable signing key
-        run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            git config user.name github-actions
-            git config user.email github-actions@github.com
-            git add -f debug.keystore
-            git commit -m "Add signing key [skip ci]"
-            git push
-          fi
-          mkdir -p ~/.android
-          cp debug.keystore ~/.android/debug.keystore
       - name: Build APK
         working-directory: android
         run: |
