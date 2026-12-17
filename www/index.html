@@ -91,14 +91,24 @@ nav button.on{color:var(--bl2);border-top-color:var(--bl)}
 <button class="voice on" id="vm">Piseth<br><small style="color:var(--mu)">ប្រុស</small></button>
 <button class="voice" id="vf">Sreymom<br><small style="color:var(--mu)">ស្រី</small></button>
 <button class="voice" id="vm2">Dara<br><small style="color:var(--mu)">ប្រុស ២</small></button>
-<button class="voice" id="vf2">Bopha<br><small style="color:var(--mu)">ស្រី ២</small></button></div>
+<button class="voice" id="vf2">Bopha<br><small style="color:var(--mu)">ស្រី ២</small></button>
+<button class="voice" id="vc">Clone<br><small style="color:var(--mu)">សំឡេងគំរូ</small></button></div>
+<div class="card">
+<p class="lbl">Clone សំឡេង (VoxCPM2)</p>
+<input type="text" id="curl" placeholder="URL ពី Colab" style="margin-bottom:8px">
+<input type="password" id="ctok" placeholder="TOKEN ពី Colab" style="margin-bottom:8px">
+<label style="display:block;font-size:13px;margin-bottom:8px"><input type="checkbox" id="cok"> នេះជាសំឡេងខ្ញុំ ឬម្ចាស់សំឡេងបានអនុញ្ញាត</label>
+<p class="lbl">សំឡេងគំរូ ១០–៣០ វិនាទី (ក្រោម 3MB)</p>
+<input type="file" id="cref" accept="audio/*">
+<p class="sub" id="cname"></p>
+<button class="sm" id="pc" style="width:100%;margin-top:8px">▶ ស្តាប់ Clone</button></div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px">
 <button class="sm" id="pm">▶ ស្តាប់ Piseth</button><button class="sm" id="pf">▶ ស្តាប់ Sreymom</button>
 <button class="sm" id="pm2">▶ ស្តាប់ Dara</button><button class="sm" id="pf2">▶ ស្តាប់ Bopha</button></div>
 <p class="lbl">ចំនួនតួអង្គក្នុងវីដេអូ</p>
 <select id="chars" style="margin-bottom:8px"><option value="1">1 តួអង្គ</option><option value="2">2 តួអង្គ</option></select>
 <div id="c2" class="hide"><p class="lbl">សំឡេងតួអង្គទី 2 (តួអង្គទី 1 ប្រើសំឡេង Piseth/Sreymom ខាងលើ)</p>
-<select id="v2" style="margin-bottom:8px"><option value="f">ស្រី (Sreymom)</option><option value="m">ប្រុស (Piseth)</option><option value="m2">ប្រុស (Dara)</option><option value="f2">ស្រី (Bopha)</option></select>
+<select id="v2" style="margin-bottom:8px"><option value="f">ស្រី (Sreymom)</option><option value="m">ប្រុស (Piseth)</option><option value="m2">ប្រុស (Dara)</option><option value="f2">ស្រី (Bopha)</option><option value="c">Clone</option></select>
 <button class="sm" id="p2" style="width:100%;margin-bottom:8px">▶ ស្តាប់តួអង្គទី 2</button></div>
 <select id="eng" style="margin-bottom:12px"><option value="goog">ម៉ាស៊ីនសំឡេង៖ Google (ឥតគិតថ្លៃ, សំឡេងតែមួយ)</option><option value="gem">ម៉ាស៊ីនសំឡេង៖ Gemini (មានកម្រិតប្រចាំថ្ងៃ)</option><option value="sys">ម៉ាស៊ីនសំឡេង៖ ប្រព័ន្ធទូរស័ព្ទ</option></select>
 <p class="lbl">ល្បឿនសំឡេង</p>
@@ -130,7 +140,7 @@ nav button.on{color:var(--bl2);border-top-color:var(--bl)}
 <p class="lbl">ប្រវត្តិ</p>
 <div class="card" id="hist"></div>
 </div>
-<p id="ver" style="text-align:center;font-size:11px;color:var(--mu);margin:16px 0 0">aitver v3.7</p>
+<p id="ver" style="text-align:center;font-size:11px;color:var(--mu);margin:16px 0 0">aitver v4.0</p>
 <nav id="nav">
 <button data-p="1" class="on">វីដេអូ</button>
 <button data-p="2">សំឡេង</button>
@@ -151,11 +161,19 @@ if(!LS('key'))$('keybox').classList.remove('hide');
 $('gear').onclick=()=>{$('keybox').classList.toggle('hide');$('key').value=LS('key')||''};
 $('savekey').onclick=()=>{LS('key',$('key').value.trim());$('keybox').classList.add('hide');msg('បានរក្សាទុក')};
 function msg(t){$('msg').textContent=t}
-const VID={m:'vm',f:'vf',m2:'vm2',f2:'vf2'},VNAME={m:'Piseth',f:'Sreymom',m2:'Dara',f2:'Bopha'};
-function setVoice(v){S.voice=v;for(const k in VID)$(VID[k]).classList.toggle('on',k===v)}
+const VID={m:'vm',f:'vf',m2:'vm2',f2:'vf2',c:'vc'},VNAME={m:'Piseth',f:'Sreymom',m2:'Dara',f2:'Bopha',c:'Clone'};
+function resetAudio(){
+  if(!(S.audio&&S.audio.length)&&!S.out)return;
+  S.audio=[];S.last=-1;S.out=null;sa.pause();$('rv').classList.add('hide');$('sv').classList.add('hide');
+  msg('សំឡេងបានប្តូរ សូមបង្កើតសំឡេង ឬវីដេអូម្តងទៀត');
+}
+function setVoice(v){if(v!==S.voice)resetAudio();S.voice=v;for(const k in VID)$(VID[k]).classList.toggle('on',k===v)}
 for(const k in VID)$(VID[k]).onclick=()=>setVoice(k);
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
+  vid.pause();sa.pause();S.segs=[];S.audio=[];S.last=-1;S.out=null;S.histId=null;S.thumb='';
+  $('thumb').removeAttribute('src');$('cap').textContent='';msg('');renderEditor();
+  ['player','rv','sv'].forEach(id=>$(id).classList.add('hide'));
   S.file=f;S.name=f.name;S.url=URL.createObjectURL(f);$('fname').textContent=f.name;
   const v=$('vid');v.src=URL.createObjectURL(f);applyVol();
   v.onloadeddata=()=>{
@@ -174,18 +192,21 @@ $('dub').onclick=async()=>{
   const key=LS('key');
   if(!key){$('keybox').classList.remove('hide');return msg('សូមបញ្ចូល Gemini API key ជាមុន')}
   if(!S.file)return msg('សូមជ្រើសវីដេអូជាមុន');
-  if(S.file.size>18*1024*1024)return msg('វីដេអូធំពេក (អតិបរមា 18MB)');
+  if(S.file.size>300*1024*1024)return msg('វីដេអូធំពេក (អតិបរមា 300MB)');
   S.chars=+$('chars').value;msg('កំពុងបកប្រែ… សូមរង់ចាំ');$('dub').disabled=true;
   try{
-    const data=await b64(S.file);
+    const file=S.file,part=await videoPart(file,key);
+    msg('កំពុងបកប្រែ… វីដេអូវែងត្រូវរង់ចាំយូរ');
     const body={contents:[{parts:[
-      {inline_data:{mime_type:S.file.type||'video/mp4',data}},
+      part,
       {text:PROMPT()}
-    ]}],generationConfig:{responseMimeType:'application/json'}};
+    ]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:65536}};
     const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('model').value)+':generateContent?key='+encodeURIComponent(key),
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error&&j.error.message||'API error');
+    if(file!==S.file)throw new Error('វីដេអូត្រូវបានប្តូរ សូមចុចបកប្រែម្តងទៀត');
+    if(j.candidates[0].finishReason==='MAX_TOKENS')throw new Error('វីដេអូវែងពេក អក្សរបកប្រែមិនចប់ សូមកាត់ជាពីរផ្នែក');
     const segs=JSON.parse(j.candidates[0].content.parts[0].text);
     if(!Array.isArray(segs)||!segs.length)throw new Error('គ្មានលទ្ធផល');
     S.segs=segs;S.audio=[];S.last=-1;
@@ -196,6 +217,24 @@ $('dub').onclick=async()=>{
   }catch(e){msg('បរាជ័យ៖ '+e.message)}
   $('dub').disabled=false;
 };
+async function videoPart(f,key){
+  const type=f.type||'video/mp4';
+  if(f.size<=14*1024*1024)return {inline_data:{mime_type:type,data:await b64(f)}};
+  const base='https://generativelanguage.googleapis.com/',q='?key='+encodeURIComponent(key);
+  msg('កំពុង upload វីដេអូ…');
+  const st=await fetch(base+'upload/v1beta/files'+q,{method:'POST',headers:{'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(f.size),'X-Goog-Upload-Header-Content-Type':type,'Content-Type':'application/json'},body:JSON.stringify({file:{display_name:'aitver'}})});
+  const url=st.headers.get('x-goog-upload-url');
+  if(!st.ok||!url)throw new Error('ចាប់ផ្តើម upload មិនបាន ('+st.status+')');
+  const up=await fetch(url,{method:'POST',headers:{'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize'},body:f});
+  if(!up.ok)throw new Error('upload បរាជ័យ ('+up.status+')');
+  let info=(await up.json()).file;
+  for(let i=0;info.state==='PROCESSING'&&i<120;i++){
+    msg('Gemini កំពុងរៀបចំវីដេអូ…');await new Promise(ok=>setTimeout(ok,5000));
+    const r=await fetch(base+'v1beta/'+info.name+q);if(r.ok)info=await r.json();
+  }
+  if(info.state!=='ACTIVE')throw new Error('Gemini រៀបចំវីដេអូមិនបាន');
+  return {file_data:{mime_type:type,file_uri:info.uri}};
+}
 function PROMPT(){
   const g=($('gloss').value||'').trim();
   return 'You are a professional dubbing translator. Watch this video carefully and listen to the speech. The video may contain burned-in subtitles in other languages: use them together with the audio to get the meaning exactly right. '
@@ -254,333 +293,4 @@ async function ttsGoogle(text){
   const parts=[];
   for(const c of chunks(text)){
     const r=await H.get({url:'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=km&q='+encodeURIComponent(c),responseType:'blob',headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'}});
-    if(r.status!==200||!r.data)throw new Error('Google TTS បរាជ័យ ('+r.status+')');
-    const bin=atob(r.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);parts.push(u);
-  }
-  const url=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));
-  DUR[url]=await new Promise(ok=>{const a=new Audio(url);a.onloadedmetadata=()=>ok(a.duration||0);a.onerror=()=>ok(0)});
-  return url;
-}
-const TCACHE={};
-async function ttsBlob(text,vk){
-  vk=vk||S.voice;
-  const e=$('eng').value,useG=e==='goog'||(e==='sys'&&!hasKm());
-  const key=(useG?'g':'m')+'|'+vk+'|'+text;
-  if(TCACHE[key])return TCACHE[key];
-  text=normKm(text)||text;
-  let u;
-  if(useG&&HTTP())u=await ttsGoogle(text);
-  else{
-    try{u=await ttsGemini(text,vk)}
-    catch(err){
-      const q=/quota|429|exceed/i.test(err.message);
-      if(q&&HTTP())u=await ttsGoogle(text);
-      else if(q)throw new Error('ដល់កម្រិតប្រើប្រាស់ឥតគិតថ្លៃរបស់ Gemini TTS សម្រាប់ថ្ងៃនេះ (ប្រហែល 10 ដង) សូមរង់ចាំ ឬប្រើម៉ាស៊ីនសំឡេងផ្សេង');
-      else throw err;
-    }
-  }
-  TCACHE[key]=u;return u;
-}
-function speakSeg(i){
-  if(S.audio&&S.audio[i]){const sg=S.segs[i],nx=S.segs[i+1],slot=Math.max(0.5,Math.min((sg.end-sg.start)+0.6,nx?nx.start-sg.start-0.05:9e9)),r=Math.min(2,Math.max(S.spd,(DUR[S.audio[i]]||0)/slot));sa.src=S.audio[i];sa.defaultPlaybackRate=r;sa.playbackRate=r;sa.play().catch(()=>{})}
-  else say(S.segs[i].text,vkOf(S.segs[i]));
-}
-vid.addEventListener('timeupdate',()=>{
-  const t=vid.currentTime;
-  const i=S.segs.findIndex(s=>t>=s.start&&t<s.end);
-  if(i!==S.last){S.last=i;$('cap').textContent=i>=0?S.segs[i].text:'';if(i>=0)speakSeg(i)}
-});
-vid.addEventListener('pause',()=>{try{speechSynthesis.cancel()}catch(e){}sa.pause()});
-vid.addEventListener('seeking',()=>{S.last=-1;sa.pause()});
-function ts(s){s=Math.max(0,+s||0);const p=(n,l=2)=>String(n).padStart(l,'0');
-  return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(Math.floor(s%60))+','+p(Math.round(s%1*1000),3)}
-function srt(segs){return segs.map((s,i)=>(i+1)+'\n'+ts(s.start)+' --> '+ts(s.end)+'\n'+s.text+'\n').join('\n')}
-async function out(segs,name){
-  const text=srt(segs);
-  const sh=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Share;
-  try{
-    if(sh){await sh.share({title:name+'.srt',text});return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
-    a.download=name+'.srt';a.click();
-  }catch(e){try{await navigator.clipboard.writeText(text);msg('បាន copy អក្សររត់')}catch(_){msg('មិនអាចចែករំលែកបាន')}}
-}
-$('srt').onclick=()=>out(S.segs,S.name||'dub');
-function renderHist(){
-  const h=$('hist');h.textContent='';
-  if(!hist.length){h.innerHTML='<p class="sub">មិនទាន់មានប្រវត្តិ</p>';return}
-  hist.forEach(it=>{
-    const d=document.createElement('div');d.className='hi';
-    const im=document.createElement('img');im.src=it.thumb||'';
-    const t=document.createElement('div');t.className='t';
-    const b=document.createElement('b');b.textContent=it.name;
-    const sp=document.createElement('span');sp.textContent=(VNAME[it.voice]||'Piseth')+' · '+it.date;
-    t.append(b,sp);
-    const dl=document.createElement('button');dl.className='sm';dl.textContent='ទាញយក';dl.onclick=()=>out(it.segs,it.name);
-    const rm=document.createElement('button');rm.className='sm';rm.textContent='លុប';
-    rm.onclick=()=>{hist=hist.filter(x=>x.id!==it.id);LS('hist',hist);renderHist()};
-    d.append(im,t,dl,rm);h.append(d);
-  });
-}
-async function gem(model,body){
-  const key=LS('key');
-  if(!key){$('keybox').classList.remove('hide');throw new Error('សូមបញ្ចូល Gemini API key ជាមុន')}
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key),
-    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json();
-  if(!r.ok)throw new Error(j.error&&j.error.message||'API error');
-  return j.candidates[0].content.parts[0];
-}
-async function toKhmer(t){
-  const p=await gem($('model').value,{contents:[{parts:[{text:'Translate the following text into natural Khmer. Return ONLY the Khmer translation, nothing else.\n\n'+t}]}]});
-  return p.text.trim();
-}
-function wav(b64){
-  const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf);
-  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
-  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);
-  const u=new Uint8Array(buf,44);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);
-  return new Blob([buf],{type:'audio/wav'});
-}
-const KU=['សូន្យ','មួយ','ពីរ','បី','បួន','ប្រាំ','ប្រាំមួយ','ប្រាំពីរ','ប្រាំបី','ប្រាំបួន'];
-const KT={1:'ដប់',2:'ម្ភៃ',3:'សាមសិប',4:'សែសិប',5:'ហាសិប',6:'ហុកសិប',7:'ចិតសិប',8:'ប៉ែតសិប',9:'កៅសិប'};
-function kmBelow1000(n){let r='';const h=Math.floor(n/100),t=Math.floor(n%100/10),u=n%10;if(h)r+=KU[h]+'រយ';if(t)r+=KT[t];if(u)r+=KU[u];return r}
-function kmNum(n){
-  n=Math.floor(n);if(n===0)return KU[0];
-  if(n>=1e9)return String(n).split('').map(d=>KU[d]).join('');
-  let r='';const m=Math.floor(n/1e6);if(m)r+=kmNum(m)+'លាន';n%=1e6;
-  const sn=Math.floor(n/1e5);if(sn)r+=KU[sn]+'សែន';n%=1e5;
-  const mu=Math.floor(n/1e4);if(mu)r+=KU[mu]+'ម៉ឺន';n%=1e4;
-  const pn=Math.floor(n/1e3);if(pn)r+=KU[pn]+'ពាន់';n%=1e3;
-  return r+kmBelow1000(n);
-}
-function normKm(t){
-  t=String(t||'');
-  t=t.replace(/[\u17E0-\u17E9]/g,c=>String(c.charCodeAt(0)-0x17E0));
-  t=t.replace(/https?:\/\/\S+/g,' ').replace(/[*#_`~>|\[\]{}]/g,' ');
-  t=t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,' ');
-  t=t.replace(/(\d)\s?%/g,'$1 ភាគរយ');
-  t=t.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g,m=>{
-    const [a,b]=m.replace(/,/g,'').split('.');
-    const w=a.length>9?a.split('').map(d=>KU[d]).join(''):kmNum(parseInt(a,10));
-    return ' '+w+(b?' ក្បៀស '+b.split('').map(d=>KU[d]).join(' '):'')+' ';
-  });
-  return t.replace(/[ \t]+/g,' ').replace(/ ?\n+ ?/g,'។ ').replace(/ +([។៕!?.,])/g,'$1').trim();
-}
-function isKhmer(t){const k=(t.match(/[\u1780-\u17FF]/g)||[]).length,l=(t.match(/\p{L}/gu)||[]).length;return l>0&&k/l>0.6}
-
-function hasKm(){try{return 'speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>v.lang.toLowerCase().replace('_','-').startsWith('km'))}catch(e){return false}}
-try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
-function subs(c,text,W,H,pos){
-  const fs=Math.round(W/22);c.font='600 '+fs+'px sans-serif';c.textAlign='center';c.textBaseline='bottom';
-  let ch;try{ch=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(x=>x.segment)}catch(e){ch=Array.from(text)}
-  const lines=[];let cur='';
-  for(const g of ch){if(c.measureText(cur+g).width>W*0.9){lines.push(cur);cur=g}else cur+=g}
-  if(cur)lines.push(cur);
-  if(pos==='top'){let y=fs*1.6;for(const l of lines){c.lineWidth=fs/5;c.strokeStyle='#000';c.strokeText(l,W/2,y);c.fillStyle='#fff';c.fillText(l,W/2,y);y+=fs*1.35}return}
-  let y=H-fs*0.6;
-  for(let i=lines.length-1;i>=0;i--){c.lineWidth=fs/5;c.strokeStyle='#000';c.strokeText(lines[i],W/2,y);c.fillStyle='#fff';c.fillText(lines[i],W/2,y);y-=fs*1.35}
-}
-async function saveOut(){
-  if(!S.out)return;
-  const P=window.Capacitor&&Capacitor.Plugins||{};
-  const name='aitver_'+Date.now();
-  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf('base64,')+7));r.onerror=no;r.readAsDataURL(S.out.blob)});
-  if(P.Media){
-    try{
-      try{await P.Media.createAlbum({name:'aitver'})}catch(e){}
-      const al=(await P.Media.getAlbums()).albums||[];
-      const a=al.find(x=>x.name==='aitver')||al.find(x=>/movies|download/i.test(x.name))||al[0];
-      if(!a)throw new Error('រកអាល់ប៊ុមមិនឃើញ');
-      await P.Media.saveVideo({path:'data:video/'+S.out.ext+';base64,'+b64,albumIdentifier:a.identifier,fileName:name});
-      msg('បានរក្សាទុកក្នុងទូរស័ព្ទ (Gallery, អាល់ប៊ុម '+a.name+')');
-      return;
-    }catch(e){msg('រក្សាទុកក្នុង Gallery មិនបាន ('+e.message+') ប្រើការចែករំលែកជំនួស')}
-  }
-  try{
-    if(P.Filesystem&&P.Share){
-      const r=await P.Filesystem.writeFile({path:name+'.'+S.out.ext,data:b64,directory:'CACHE'});
-      await P.Share.share({title:'aitver',url:r.uri});
-    }else{
-      const a=document.createElement('a');a.href=URL.createObjectURL(S.out.blob);a.download=name+'.'+S.out.ext;a.click();
-    }
-  }catch(e){msg('រក្សាទុកមិនបាន៖ '+e.message)}
-}
-$('sv').onclick=saveOut;
-async function exportVideo(){
-  if(!S.file||!S.url)return msg('សូមជ្រើសវីដេអូជាមុន');
-  if(!S.segs.length)return msg('សូមចុច "បកប្រែវីដេអូ" ជាមុន');
-  if(!window.MediaRecorder)return msg('ទូរស័ព្ទនេះមិនគាំទ្រការថតវីដេអូ');
-  $('exp').disabled=true;
-  try{
-    S.audio=S.audio||[];
-    if(S.audio.length!==S.segs.length||S.audio.some(a=>!a)){await genAudio(S.segs)}
-    if(!S.audio.some(a=>a))throw new Error('មិនអាចបង្កើតសំឡេងបាន');
-    msg('កំពុងរៀបចំ…');
-    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
-    const bufs=await Promise.all(S.audio.map(async u=>{if(!u)return null;try{return await ac.decodeAudioData(await (await fetch(u)).arrayBuffer())}catch(e){return null}}));
-    const ev=document.createElement('video');ev.src=S.url;ev.playsInline=true;ev.dataset.exp='1';ev.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';document.body.appendChild(ev);
-    await new Promise((ok,no)=>{ev.onloadedmetadata=ok;ev.onerror=()=>no(new Error('បើកវីដេអូមិនបាន'))});
-    const k=Math.min(1,720/Math.max(ev.videoWidth,ev.videoHeight));
-    const cv=document.createElement('canvas');cv.width=Math.round(ev.videoWidth*k/2)*2;cv.height=Math.round(ev.videoHeight*k/2)*2;
-    const c=cv.getContext('2d');
-    const dest=ac.createMediaStreamDestination(),og=ac.createGain(),dg=ac.createGain();og.gain.value=$('mute').checked?0:$('vorg').value/100;dg.gain.value=$('vdub').value/100;dg.connect(dest);
-    ac.createMediaElementSource(ev).connect(og);og.connect(dest);
-    const stream=cv.captureStream(30);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
-    const types=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
-    const mt=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
-    const rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});
-    const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-    const fin=new Promise(ok=>{rec.onstop=ok});
-    let started=false,raf;
-    ev.onplaying=()=>{
-      if(started)return;started=true;
-      const t0=ac.currentTime-ev.currentTime;
-      S.segs.forEach((sg,i)=>{if(!bufs[i])return;const b=ac.createBufferSource();const nx=S.segs[i+1],slot=Math.max(0.5,Math.min((sg.end-sg.start)+0.6,nx?nx.start-sg.start-0.05:9e9));b.buffer=bufs[i];b.playbackRate.value=Math.min(2,Math.max(S.spd,bufs[i].duration/slot));b.connect(dg);b.start(Math.max(ac.currentTime,t0+sg.start))});
-    };
-    function draw(){
-      c.drawImage(ev,0,0,cv.width,cv.height);
-      const t=ev.currentTime,sg=S.segs.find(x=>t>=x.start&&t<x.end);
-      if(sg&&$('subpos').value!=='off')subs(c,sg.text,cv.width,cv.height,$('subpos').value);
-      msg('កំពុងថតវីដេអូ '+Math.round(t)+'/'+Math.round(ev.duration)+' វិនាទី (កុំបិទអេក្រង់)');
-      raf=requestAnimationFrame(draw);
-    }
-    ev.onended=()=>{cancelAnimationFrame(raf);rec.stop()};
-    await ac.resume();rec.start(1000);draw();await ev.play();
-    await fin;ev.remove();
-    const type=mt||'video/webm';
-    const ct=type.split(';')[0];S.out={blob:new Blob(chunks,{type:ct}),ext:ct.includes('mp4')?'mp4':'webm'};
-    const rv=$('rv');rv.src=URL.createObjectURL(S.out.blob);rv.classList.remove('hide');$('sv').classList.remove('hide');
-    msg('រួចរាល់ ចុច "រក្សាទុក / ចែករំលែកវីដេអូ"');
-    if($('auto').checked)await saveOut();
-  }catch(e){document.querySelectorAll('video[data-exp]').forEach(v=>v.remove());msg('បរាជ័យ៖ '+e.message)}
-  $('exp').disabled=false;
-}
-$('exp').onclick=exportVideo;
-$('eng').value=LS('eng')||'goog';
-$('eng').onchange=()=>LS('eng',$('eng').value);
-function useGemEng(){return $('eng').value!=='sys'||!hasKm()}
-async function preview(v){
-  setVoice(v);
-  const t='សួស្តី នេះគឺជាសំឡេងគំរូ';
-  try{
-    if(!useGemEng()){say(t);msg('កំពុងអានដោយសំឡេងប្រព័ន្ធ');return}
-    msg('កំពុងបង្កើតសំឡេងគំរូ…');
-    sa.src=await ttsBlob(t);await sa.play();msg('កំពុងស្តាប់សំឡេងគំរូ');
-  }catch(e){msg('បរាជ័យ៖ '+e.message)}
-}
-$('pm').onclick=()=>preview('m');
-$('pf').onclick=()=>preview('f');
-$('pm2').onclick=()=>preview('m2');
-$('pf2').onclick=()=>preview('f2');
-const SPD={s1:1,s125:1.25,s15:1.5};
-function setSpd(k){S.spd=SPD[k];for(const x in SPD)$(x).classList.toggle('on',x===k);LS('spd',k)}
-for(const k in SPD)$(k).onclick=()=>setSpd(k);
-setSpd(LS('spd')||'s1');
-let PB=null;
-function applyVol(){
-  const d=$('vdub').value/100,o=$('mute').checked?0:$('vorg').value/100;
-  $('dl').textContent=Math.round(d*100)+'%';$('ol').textContent=$('mute').checked?'បិទ':Math.round(o*100)+'%';
-  vid.muted=false;vid.volume=o;
-  if(PB){PB.g.gain.value=d;sa.volume=1}else sa.volume=Math.min(1,d);
-  if(d>1&&!PB){
-    try{const AC=window.AudioContext||window.webkitAudioContext,c=new AC(),n=c.createMediaElementSource(sa),g=c.createGain();
-      n.connect(g);g.connect(c.destination);c.resume();g.gain.value=d;sa.volume=1;PB={c,g}}catch(e){}
-  }
-  if(PB&&PB.c.state==='suspended')PB.c.resume();
-}
-$('vdub').value=LS('vdub')??100;$('vorg').value=LS('vorg')??12;$('mute').checked=!!LS('mute');
-['vdub','vorg','mute'].forEach(id=>$(id).addEventListener('input',()=>{LS(id,id==='mute'?$('mute').checked:+$(id).value);applyVol()}));
-$('ol').textContent=$('vorg').value+'%';$('dl').textContent=$('vdub').value+'%';
-S.chars=1;
-$('chars').value=LS('chars')||'1';$('v2').value=LS('v2')||'f';
-function showC2(){S.chars=+$('chars').value;$('c2').classList.toggle('hide',S.chars!==2)}
-showC2();
-$('chars').onchange=()=>{LS('chars',$('chars').value);showC2()};
-$('v2').onchange=()=>LS('v2',$('v2').value);
-$('p2').onclick=async()=>{
-  const t='សួស្តី ខ្ញុំជាតួអង្គទីពីរ';
-  try{
-    if(!useGemEng()){say(t,$('v2').value);msg('កំពុងអានដោយសំឡេងប្រព័ន្ធ');return}
-    msg('កំពុងបង្កើតសំឡេងគំរូ…');
-    sa.src=await ttsBlob(t,$('v2').value);await sa.play();msg('កំពុងស្តាប់សំឡេងតួអង្គទី 2');
-  }catch(e){msg('បរាជ័យ៖ '+e.message)}
-};
-$('gloss').value=LS('gloss')||'';$('gloss').oninput=()=>LS('gloss',$('gloss').value);
-$('subpos').value=LS('subpos')||'bottom';$('subpos').onchange=()=>LS('subpos',$('subpos').value);
-function showPage(n){
-  document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='pg'+n));
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p==String(n)));
-  window.scrollTo(0,0);LS('page',n);
-}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.p));
-$('msg').onclick=()=>{$('msg').textContent=''};
-showPage(1);
-function saveEdit(){const it=hist.find(x=>x.id===S.histId);if(it){it.segs=S.segs;LS('hist',hist)}}
-function renderEditor(){
-  const box=$('elist');box.textContent='';
-  $('editor').classList.toggle('hide',!S.segs.length);
-  S.segs.forEach((sg,i)=>{
-    const r=document.createElement('div');r.className='er';
-    const tm=document.createElement('div');tm.className='tm';
-    const num=(k)=>{const n=document.createElement('input');n.type='number';n.step='0.1';n.min='0';n.value=(+sg[k]||0).toFixed(1);
-      n.oninput=()=>{sg[k]=parseFloat(n.value)||0;saveEdit()};return n};
-    tm.append(document.createTextNode((i+1)+'.'),num('start'),document.createTextNode('→'),num('end'));
-    if(S.chars===2){
-      const sp=document.createElement('select');
-      [['1','តួ 1'],['2','តួ 2']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sp.append(o)});
-      sp.value=String(+sg.speaker===2?2:1);
-      sp.onchange=()=>{sg.speaker=+sp.value;S.audio[i]=null;saveEdit()};
-      tm.append(sp);
-    }
-    const ta=document.createElement('textarea');ta.rows=2;ta.value=sg.text||'';
-    ta.oninput=()=>{sg.text=ta.value;S.audio[i]=null;saveEdit()};
-    const row=document.createElement('div');row.className='row';row.style.marginTop='6px';
-    const pl=document.createElement('button');pl.className='sm';pl.textContent='▶ ស្តាប់';
-    pl.onclick=async()=>{
-      try{msg('កំពុងបង្កើតសំឡេង…');const u=await ttsBlob(sg.text,vkOf(sg));sa.src=u;sa.defaultPlaybackRate=S.spd;sa.playbackRate=S.spd;await sa.play();msg('')}
-      catch(e){msg('បរាជ័យ៖ '+e.message)}
-    };
-    const del=document.createElement('button');del.className='sm';del.textContent='លុប';
-    del.onclick=()=>{S.segs.splice(i,1);S.audio.splice(i,1);saveEdit();renderEditor()};
-    row.append(pl,del);
-    r.append(tm,ta,row);box.append(r);
-  });
-}
-$('egen').onclick=async()=>{
-  $('egen').disabled=true;
-  try{S.audio=S.audio||[];await genAudio(S.segs);S.last=-1;msg(S.audio.some(a=>!a)?'ខ្លះបរាជ័យក្នុងការបង្កើតសំឡេង':'បង្កើតសំឡេងរួចរាល់ ចុចចាក់វីដេអូ ដើម្បីស្តាប់')}
-  catch(e){msg('បរាជ័យ៖ '+e.message)}
-  $('egen').disabled=false;
-};
-async function translateText(t){
-  const p=await gem($('model').value,{contents:[{parts:[{text:'You prepare text for a Khmer text-to-speech voice. If the text is not Khmer, translate it into natural spoken Khmer. If it is already Khmer, keep the meaning and wording and only fix obvious typos. In both cases write numbers, dates, times, currency and abbreviations as Khmer words exactly as they should be spoken; remove emojis, markdown, URLs and symbols; keep sentence punctuation. Return ONLY the final Khmer text.\n\n'+t}]}]});
-  return p.text.trim();
-}
-async function doTranslate(){
-  const t=$('ttxt').value.trim();
-  if(!t)return msg('សូមវាយអក្សរជាមុន');
-  msg('កំពុងបកប្រែ…');
-  try{
-    let km;
-    try{km=await translateText(t)}catch(e){if(isKhmer(t))km=t;else throw e}
-    $('ttxt').value=normKm(km);
-    msg('បកប្រែរួចរាល់ អ្នកអាចកែអក្សរ រួចចុច "អាន"');
-    return true;
-  }catch(e){msg('បរាជ័យ៖ '+e.message)}
-}
-async function doRead(){
-  const t=normKm($('ttxt').value.trim());
-  if(!t)return msg('សូមវាយអក្សរជាមុន');
-  try{
-    if(!useGemEng()){say(t);msg('កំពុងអានដោយសំឡេងប្រព័ន្ធ');return}
-    msg('កំពុងបង្កើតសំឡេង…');
-    const a=$('taud');a.src=await ttsBlob(t);a.defaultPlaybackRate=S.spd;a.playbackRate=S.spd;a.classList.remove('hide');
-    try{await a.play();msg('កំពុងអាន')}catch(e){msg('ចុចប៊ូតុងចាក់ ដើម្បីស្តាប់')}
-  }catch(e){msg('បរាជ័យ៖ '+e.message)}
-}
-$('ttr').onclick=doTranslate;
-$('tread').onclick=doRead;
-$('tspeak').onclick=async()=>{if(await doTranslate())await doRead()};
-renderHist();
-</script></body></html>
+    if(r.status!==200||!
