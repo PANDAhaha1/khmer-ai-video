@@ -1,0 +1,77 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Add Android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Make app icon
+        run: |
+          pip install pillow
+          cat > gen_icons.py <<'EOF'
+          from PIL import Image, ImageDraw
+          import os
+          os.makedirs('assets', exist_ok=True)
+          S = 1024
+          def bg():
+              im = Image.new('RGB', (S, S))
+              d = ImageDraw.Draw(im)
+              for y in range(S):
+                  t = y / S
+                  d.line([(0, y), (S, y)], fill=(int(37 + 20 * t), int(99 - 30 * t), int(235 - 60 * t)))
+              return im
+          def glyph():
+              im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+              d = ImageDraw.Draw(im)
+              hs = [170, 300, 460, 300, 170]
+              w, gap = 70, 40
+              x = (S - (5 * w + 4 * gap)) // 2
+              for i, h in enumerate(hs):
+                  c = (255, 255, 255, 255) if i == 2 else (219, 231, 255, 255)
+                  d.rounded_rectangle([x, S // 2 - h // 2 + 30, x + w, S // 2 + h // 2 + 30], radius=35, fill=c)
+                  x += w + gap
+              cx, cy, r = 690, 290, 62
+              d.polygon([(cx, cy - r), (cx + r * 0.28, cy - r * 0.28), (cx + r, cy), (cx + r * 0.28, cy + r * 0.28),
+                         (cx, cy + r), (cx - r * 0.28, cy + r * 0.28), (cx - r, cy), (cx - r * 0.28, cy - r * 0.28)],
+                        fill=(255, 255, 255, 255))
+              return im
+          g = glyph()
+          b = bg()
+          b.save('assets/icon-background.png')
+          g.save('assets/icon-foreground.png')
+          full = b.convert('RGBA')
+          full.alpha_composite(g)
+          full.convert('RGB').save('assets/icon-only.png')
+          EOF
+          python3 gen_icons.py
+          npm install --no-save @capacitor/assets
+          npx capacitor-assets generate --android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: aitver (latest)
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+
